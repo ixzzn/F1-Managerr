@@ -1,0 +1,572 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>F1 Pit Wall Manager</title>
+<style>
+:root{--bg:#0a0c0f;--pn:#13171c;--ln:#252b33;--tx:#e8ecf0;--mu:#8a94a0;--rd:#e10600}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--tx);font:12px/1.3 system-ui,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{background:var(--pn);border:1px solid var(--ln);border-radius:6px;padding:6px 4px;min-height:34px}
+button.on{background:var(--rd);border-color:var(--rd);font-weight:700}
+button:disabled{opacity:.3}
+input{background:var(--pn);border:1px solid var(--ln);border-radius:6px;padding:7px;width:100%}
+#menu{height:100dvh;overflow:auto;padding:12px;max-width:560px;margin:auto}
+h1{font-size:19px;color:var(--rd);font-style:italic}
+h2{font-size:11px;color:var(--mu);margin:12px 0 5px}
+.g{display:grid;gap:5px;grid-template-columns:repeat(auto-fit,minmax(78px,1fr))}
+#race{display:none;height:100dvh;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+#top{display:flex;gap:5px;align-items:center;padding:5px 6px;background:var(--pn);border-bottom:1px solid var(--ln);white-space:nowrap;overflow:hidden}
+#top b{padding:3px 7px;border-radius:4px;color:#000}
+#top button{min-height:26px;padding:2px 6px;margin-left:auto}
+#sw{flex:1;min-height:0;position:relative}
+svg{width:100%;height:100%;display:block}
+#li{position:absolute;top:8px;left:0;right:0;display:none;justify-content:center;gap:8px}
+#li i{width:22px;height:22px;border-radius:50%;background:#2a1010;border:2px solid #444}
+#li i.o{background:#f00;box-shadow:0 0 10px #f00}
+#rb{height:28px;line-height:28px;padding:0 8px;background:#0e1115;border-top:1px solid var(--ln);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#tb{display:grid;grid-template-columns:repeat(4,1fr)}
+#tb button{border-radius:0;min-height:32px}
+#pn{height:40dvh;overflow:hidden;padding:5px;background:var(--pn)}
+.p{display:none}.p.s{display:block}
+.r{display:grid;grid-template-columns:16px 34px 28px 16px 28px 1fr 66px;gap:2px;align-items:center;flex:1;min-height:0;line-height:1;padding-left:3px;border-left:3px solid;border-bottom:1px solid var(--ln);font-size:10px}
+#p0.s{display:flex;flex-direction:column;height:100%}
+.r em{font-style:normal;color:#000;text-align:center;border-radius:3px;font-weight:700}
+.bar{height:6px;background:#222;border-radius:3px;margin:2px 0 5px}.bar i{display:block;height:100%;background:var(--rd);border-radius:3px}
+#p1 .g{margin-bottom:4px}#p1 button{min-height:30px}
+.m{color:var(--mu)}
+
+#top{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;padding:7px 10px 6px;white-space:normal;overflow:visible}
+#top b{padding:4px 9px;font-size:11px;letter-spacing:.5px}
+#tp{font-weight:800;letter-spacing:.6px;font-size:13px}
+#top button{margin-left:0;min-height:30px;padding:3px 10px;font-size:11px}
+#tl{grid-column:1/3;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+#tw{justify-self:end;color:var(--mu)}
+#sw{flex:none;width:100%;aspect-ratio:400/226;max-height:46dvh;background:radial-gradient(ellipse at 50% 45%,#141a21,#0a0c0f 78%);border-bottom:1px solid var(--ln)}
+#rb{height:30px;line-height:30px;font-size:12px}
+#tb button{min-height:38px;font-size:12px;font-weight:700;letter-spacing:.3px}
+#pn{height:auto;flex:1;min-height:0;overflow:auto;padding:6px 8px 10px}
+#p0.s{height:auto;min-height:100%}
+.rh,.r{grid-template-columns:20px 46px 36px 20px 34px 1fr 76px}
+.rh{display:grid;gap:2px;flex:none;font-size:9px;letter-spacing:.4px;color:var(--mu);padding:2px 4px 3px 7px;border-bottom:1px solid var(--ln)}
+.r{font-size:12px;min-height:25px;padding-left:4px}
+.r>:nth-child(6),.rh>:nth-child(6){text-align:right;padding-right:8px;font-variant-numeric:tabular-nums}
+.r>:nth-child(7){font-size:10px;color:var(--mu)}
+.r.me{background:rgba(225,6,0,.14)}
+.r em{padding:2px 0}
+#p1 h2{margin:9px 0 4px;letter-spacing:.6px}
+#p1 button{min-height:34px}
+#sh{margin:7px 0 2px;font-size:12px}
+.bt{display:flex;align-items:center;gap:12px;margin:8px 8px 4px 0}
+.bd{--bc:#22c55e;position:relative;flex:1;height:32px;border:2px solid #cbd5e1;border-radius:6px;padding:3px;display:flex;gap:3px}
+.bd:after{content:"";position:absolute;right:-8px;top:8px;width:5px;height:12px;background:#cbd5e1;border-radius:0 3px 3px 0}
+.bd i{flex:1;background:#1c222a;border-radius:2px}
+.bd i.f{background:var(--bc);box-shadow:0 0 6px var(--bc)}
+#bp{font-size:17px;min-width:46px;text-align:right}
+button[data-t]::before,button[data-tm]::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--tc);margin-right:4px;vertical-align:middle;border:1px solid rgba(255,255,255,.55)}
+
+.r{min-height:22px}
+.r em.ty{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;padding:0;border-radius:50%;border:3px solid var(--tc);background:#0b0d10;color:#fff;font-size:9px;font-weight:800;box-sizing:border-box;margin:auto 0}
+button[data-t]::before{content:attr(data-t);display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;border:3px solid var(--tc);background:#0b0d10;color:#fff;font-size:9px;font-weight:800;margin-right:5px;vertical-align:middle;box-sizing:border-box}
+.bd{flex:none;width:130px;height:18px;padding:2px;gap:2px}
+.bd:after{top:4px;width:4px;height:8px;right:-6px}
+#bp{font-size:13px;min-width:38px;text-align:left}
+.bt{margin:4px 0 2px;gap:12px}
+#hud{display:flex;align-items:center;gap:7px;padding:5px 10px;background:#0e1216;border-bottom:1px solid var(--ln);font-size:12px;flex:none}
+#hn{font-weight:800;font-size:14px;min-width:34px}
+#hs{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;min-width:78px}
+#hs small{font-size:9px;color:var(--mu);font-weight:600}
+.chip{padding:3px 7px;border-radius:6px;border:1px solid var(--ln);color:var(--mu);font-weight:800;font-size:10.5px;letter-spacing:.3px;white-space:nowrap}
+.chip.go{background:#16a34a;border-color:#16a34a;color:#fff}
+.chip.rd{background:#b45309;border-color:#b45309;color:#fff}
+#hb{--bc:#22c55e;display:inline-flex;gap:1px;border:1.5px solid #cbd5e1;border-radius:3px;padding:1.5px;height:13px;margin-left:auto}
+#hb i{width:5px;background:#1c222a}
+#hb i.f{background:var(--bc)}
+#sk{grid-column:1/-1;display:none;min-height:34px;background:#1f2933}
+
+.r{grid-template-columns:22px 54px 36px 1fr 22px 50px;gap:6px;min-height:28px;flex:none;margin-bottom:3px;background:#12171d;border:0;border-left:4px solid;border-radius:8px;padding:0 8px 0 6px;font-size:13px}
+.r.me{background:rgba(225,6,0,.16)}
+.r .dc{font-weight:800;letter-spacing:.3px}
+.r .ar{font-size:10px;font-weight:800;color:var(--mu)}
+.r .ar.up{color:#22c55e}.r .ar.dn{color:#ef4444}
+.r .gp{text-align:right;color:#cfd6df;font-variant-numeric:tabular-nums;font-size:12px;padding:0}
+.r>.cp{font-style:normal;font-size:9px;font-weight:800;padding:2px 4px;border-radius:5px;background:#1e252d;color:#9aa4b0;text-align:center;white-space:nowrap;overflow:hidden}
+.r>.cp:empty{background:none}
+.cp.rd{background:#7f1d1d!important;color:#fecaca!important}.cp.am{background:#78350f!important;color:#fde68a!important}.cp.gr{background:#14532d!important;color:#bbf7d0!important}
+#cm{position:absolute;bottom:6px;right:6px;min-height:26px;padding:2px 9px;font-size:11px;background:rgba(14,18,22,.85);border:1px solid var(--ln);z-index:5}
+#fb{position:absolute;left:0;right:0;top:0;display:none;padding:5px 10px;font-size:12px;font-weight:800;text-align:center;z-index:4}
+#ev{position:absolute;left:8px;bottom:24px;display:flex;flex-direction:column;gap:3px;z-index:4;pointer-events:none}
+#ev div{background:rgba(10,12,15,.9);border-left:3px solid #22c55e;padding:3px 8px;border-radius:5px;font-size:11.5px;font-weight:700}
+#res{position:fixed;inset:0;z-index:30;background:#080a0d;display:none;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 12px 16px;overflow:auto}
+#res h1{font-size:20px;margin:0 0 2px}
+.rr{display:grid;grid-template-columns:24px 1fr 80px 36px;gap:6px;align-items:center;padding:7px 8px;margin:3px 0;background:#12171d;border-left:4px solid;border-radius:8px;font-size:13px}
+.rr small{display:block;color:var(--mu);font-size:10px}
+.rr .t{text-align:right;font-variant-numeric:tabular-nums;font-size:12px}
+.rr .pt{text-align:right;font-weight:800;color:#facc15}
+
+#rb{display:none}
+#fb{left:8px;top:8px;right:auto;max-width:50%;align-items:center;gap:8px;padding:6px 10px 6px 8px;background:rgba(10,12,15,.93);border:1px solid var(--fc);border-left:4px solid var(--fc);border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.55);font-weight:400;text-align:left;color:#e5e7eb}
+#fb svg{width:26px;height:26px;flex:none}
+#fb b{display:block;font-size:12px;letter-spacing:.5px}
+#fb small{display:block;font-size:10.5px;color:#cbd5e1;line-height:1.25}
+#nt{position:absolute;right:8px;top:8px;width:46%;display:flex;flex-direction:column;gap:5px;z-index:6;pointer-events:none}
+.nt{background:rgba(12,15,19,.94);border-left:3px solid var(--nc);border-radius:9px;padding:5px 8px;font-size:11px;line-height:1.3;box-shadow:0 2px 8px rgba(0,0,0,.55);animation:nin .25s ease-out}
+.nt b{display:block;font-size:9.5px;letter-spacing:.6px}
+.nt span{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;color:#e5e7eb}
+@keyframes nin{from{transform:translateX(34px);opacity:0}to{transform:none;opacity:1}}
+#ev div{border-radius:8px;font-size:11px}
+.r{grid-template-columns:22px 54px 36px 1fr 24px 50px}
+.r em.ty{width:22px;height:22px;font-size:10px}
+#cr{position:fixed;inset:0;z-index:40;background:#080a0d;display:none;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 12px 18px;overflow:auto}
+#cr h1{font-size:19px;margin:0}
+.ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.cc{background:#12171d;border-radius:12px;padding:10px;margin:8px 0}
+.cs{display:grid;grid-template-columns:22px 1fr 44px;gap:6px;align-items:center;padding:5px 8px;font-size:12.5px;border-left:3px solid;margin:2px 0;background:#0e1216;border-radius:6px}
+.cs.me{background:rgba(225,6,0,.16)}
+.ug{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--ln)}
+.ug button{min-width:58px}
+.lv{display:inline-flex;gap:2px;margin-left:6px;vertical-align:middle}
+.lv i{width:14px;height:6px;border-radius:2px;background:#232b34}
+.lv i.f{background:#22c55e}
+
+/* === Panel info (bendera + notifikasi radio) di luar peta === */
+#nb{flex:none;display:flex;gap:6px;align-items:stretch;height:58px;padding:4px 6px;background:var(--pn);border-bottom:1px solid var(--ln);overflow:hidden}
+#fb{position:static;flex:0 0 40%;max-width:none;min-width:0;display:none;align-items:center;gap:7px;padding:4px 8px;box-shadow:none;border-radius:8px}
+#fb svg{width:30px;height:30px}
+#fb b{font-size:11.5px;white-space:nowrap}
+#fb small{font-size:10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#nt{position:static;flex:1;min-width:0;width:auto;display:flex;flex-direction:column;gap:6px;pointer-events:auto;cursor:pointer}
+.nt{padding:4px 8px;box-shadow:none;background:#12171d;font-size:10.5px;line-height:1.28;animation:nin .25s ease-out;height:100%;overflow:hidden}
+.nt:not(:last-child){display:none}
+.nt span{-webkit-line-clamp:3}
+#nt:empty::before{content:"📻 Belum ada pesan radio";color:var(--mu);font-size:11px;align-self:center;padding-left:6px}
+#ev div{font-size:10.5px}
+@media (min-width:900px){
+ #race{padding-right:324px}
+ #nb{position:fixed;right:10px;top:calc(10px + env(safe-area-inset-top));bottom:10px;width:300px;height:auto;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--ln);border-radius:12px;overflow:auto;z-index:8}
+ #nb::before{content:"INFO RADIO & RACE CONTROL";font-size:10px;font-weight:800;letter-spacing:.8px;color:var(--mu)}
+ #fb{flex:none}
+ #fb small{-webkit-line-clamp:4}
+ #nt{flex:1;justify-content:flex-start;overflow:auto}
+ .nt{height:auto;font-size:12px;padding:7px 10px}
+ .nt:not(:last-child){display:block}
+ .nt b{font-size:10px}
+ .nt span{-webkit-line-clamp:unset;display:block}
+}
+
+.sl{fill:#ef4444;animation:slb .5s steps(1) infinite}@keyframes slb{50%{fill:#38bdf8}}
+#bn{position:fixed;left:0;right:0;top:0;transform:translateY(-115%);transition:transform .6s cubic-bezier(.2,.9,.3,1.08);z-index:60;display:flex;gap:12px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 16px 16px;background:#0e1115;background:linear-gradient(90deg,color-mix(in srgb,var(--fc,#facc15) 38%,#0b0e12),#0b0e12 78%);box-shadow:0 10px 30px rgba(0,0,0,.7);pointer-events:none}
+#bn.on{transform:none}
+#bn::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:repeating-linear-gradient(-45deg,var(--fc,#facc15) 0 9px,#0b0e12 9px 18px);background-size:25.46px 100%;animation:bns 1s linear infinite}
+@keyframes bns{to{background-position:25.46px 0}}
+#bn svg{width:36px;height:36px;flex:none}#bn b{display:block;font-size:16px;letter-spacing:.8px}#bn small{display:block;font-size:11.5px;color:#cbd5e1;line-height:1.3}
+#th{display:flex;gap:10px;align-items:center;margin-top:4px}#thc{width:118px;flex:none}#thi{font-size:11.5px;line-height:1.45;min-width:0}#thi b{font-size:11px;letter-spacing:.4px}
+.chip.hot{background:#dc2626;border-color:#dc2626;color:#fff}.chip.cd{background:#0369a1;border-color:#0369a1;color:#fff}
+@media (min-width:900px){#bn{right:324px}}
+#fb{display:none!important}
+.tyc{display:grid;gap:5px;grid-template-columns:repeat(5,1fr)}
+#p1 .tyc button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 2px;min-height:60px;line-height:1.15}
+#p1 .tyc button::before{margin:0 0 2px}
+#p1 .tyc button b{font-size:11px;letter-spacing:.3px}
+#p1 .tyc button small{font-size:9px;opacity:.8;font-weight:500}
+#btx{margin-top:6px;font-size:12px;line-height:1.5;padding:7px 9px;border-radius:8px;background:rgba(255,255,255,.06)}
+details.hp{margin:6px 0;border:1px solid #2a3038;border-radius:10px;padding:7px 10px;font-size:12px;line-height:1.5}
+details.hp summary{font-weight:800;cursor:pointer}
+details.hp p{margin:6px 0}
+</style></head><body>
+<div id="menu"></div>
+<div id="race">
+<div id="bn"></div>
+<div id="top"><b id="tf">GREEN</b><span id="tp"></span><button onclick="sw()" id="tr"></button><span id="tl"></span><span id="tw"></span><button id="sk" onclick="skip()"></button></div>
+<div id="nb"><div id="fb"></div><div id="nt" title="Ketuk untuk buka RADIO"></div></div>
+<div id="sw"><svg id="svg" viewBox="0 0 400 226"></svg><button id="cm" onclick="camN()">📷 AUTO</button><div id="ev"></div><div id="li"><i></i><i></i><i></i><i></i><i></i></div></div>
+<div id="hud" style="display:none"><b id="hn"></b><span id="hs"></span><span class="chip" id="hd">DRS</span><span class="chip" id="he">ERS</span><span class="chip" id="ht">🛞</span><span class="chip" id="hm">🔧</span><span id="hb"><i></i><i></i><i></i><i></i><i></i></span></div>
+<div id="rb"></div>
+<div id="tb"><button onclick="tabs(0)">TIMING</button><button onclick="tabs(1)">STRATEGI</button><button onclick="tabs(2)">RADIO</button><button onclick="tabs(3)">RACE CTRL</button></div>
+<div id="pn">
+<div class="p s" id="p0"></div>
+<div class="p" id="p1"><div class="g" style="grid-template-columns:1fr 1fr"><button data-d="0" onclick="sel=0;ui=0">DRIVER A</button><button data-d="1" onclick="sel=1;ui=0">DRIVER B</button></div><div id="sh"></div>
+<details class="hp"><summary>❓ CARA MAIN (untuk pemula)</summary><p><b>Tujuan:</b> bantu 2 pembalapmu finish setinggi mungkin lewat pengaturan tempo, baterai, dan ban.</p><p><b>Setelan aman:</b> PACE BALANCED dan ERS BALANCED. Pakai DEPLOY di lurusan atau saat mengejar mobil depan. OVERTAKE hanya saat mau menyalip.</p><p><b>Pit stop:</b> pilih ban dulu di bagian BAN, lalu tekan BOX BOX. Pit saat ban sudah aus sekitar 70% atau lebih. Tekan BATAL kalau berubah pikiran sebelum masuk pit.</p><p><b>Safety Car / VSC:</b> semua mobil melambat, biasanya waktu terbaik untuk pit karena rugi waktunya lebih kecil.</p><p><b>Hujan:</b> ganti ke INTER (hujan biasa) atau WET (hujan deras).</p><p><b>Tab:</b> TIMING = daftar posisi · STRATEGI = menu ini · RADIO = bicara dengan pembalap · RACE CTRL = bendera dan cuaca (khusus Race Control).</p><p><b>Tombol atas:</b> RC/TP = ganti peran Race Control atau Team Principal (khusus host) · SKIP = lewati qualifying atau formation lap.</p><p><b>Masih sering kalah?</b> Turunkan LEVEL BOT di menu awal ke Easy atau Beginner.</p></details>
+<h2>BATERAI ERS</h2><div class="bt"><div class="bd" id="bd"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><b id="bp">0%</b></div><div class="m" id="bl"></div>
+<h2>SUHU BAN & MESIN</h2><div id="th"><svg id="thc" viewBox="0 0 120 156"><rect x="38" y="6" width="44" height="9" rx="2" fill="#475569"/><path d="M52 15h16l5 26 8 14v52l-6 8H45l-6-8V55l8-14z" fill="#334155" stroke="#94a3b8" stroke-width="1.2"/><rect x="52" y="50" width="16" height="22" rx="7" fill="#0f172a"/><rect id="te" x="46" y="84" width="28" height="30" rx="4" fill="#22c55e" stroke="#0f172a" stroke-width="1.5"/><text id="tex" x="60" y="103" text-anchor="middle" font-size="10" font-weight="800" fill="#06130a"></text><text x="60" y="94" text-anchor="middle" font-size="5.6" font-weight="700" fill="#06130a">MESIN</text><rect x="36" y="136" width="48" height="9" rx="2" fill="#475569"/><rect x="24" y="30" width="12" height="2" fill="#64748b"/><rect x="84" y="30" width="12" height="2" fill="#64748b"/><rect id="t0" x="8" y="26" width="22" height="34" rx="6" fill="#22c55e" stroke="#0f172a" stroke-width="1.5"/><rect id="t1" x="90" y="26" width="22" height="34" rx="6" fill="#22c55e" stroke="#0f172a" stroke-width="1.5"/><rect id="t2" x="6" y="92" width="24" height="40" rx="6" fill="#22c55e" stroke="#0f172a" stroke-width="1.5"/><rect id="t3" x="90" y="92" width="24" height="40" rx="6" fill="#22c55e" stroke="#0f172a" stroke-width="1.5"/><g font-size="8.5" font-weight="800" fill="#06130a" text-anchor="middle"><text id="x0" x="19" y="47"></text><text id="x1" x="101" y="47"></text><text id="x2" x="18" y="116"></text><text id="x3" x="102" y="116"></text></g></svg><div id="thi"></div></div><div class="g" style="grid-template-columns:1fr 1fr;margin-top:6px"><div><span class="m">Keausan ban</span><div class="bar"><i id="b1"></i></div></div><div><span class="m">Suhu mesin</span><div class="bar"><i id="b2"></i></div></div></div>
+<h2>PACE (TEMPO MENGEMUDI)</h2><div class="m">CONSERVE = hemat ban dan mesin, tapi lebih lambat. BALANCED = normal. PUSH = paling kencang, tapi ban cepat aus dan mesin panas.</div><div class="g" style="grid-template-columns:repeat(3,1fr)"><button data-p="C" onclick="act('pace','C')">CONSERVE</button><button data-p="B" onclick="act('pace','B')">BALANCED</button><button data-p="P" onclick="act('pace','P')">PUSH</button></div>
+<h2>MODE ERS (TENAGA BATERAI)</h2><div class="m">HARVEST = isi baterai (agak lambat). BALANCED = seimbang. DEPLOY = pakai baterai untuk tambah kecepatan. OVERTAKE = tenaga maksimal buat menyalip, baterai cepat habis.</div><div class="g" style="grid-template-columns:repeat(4,1fr)"><button data-e="H" onclick="act('ers','H')">HARVEST</button><button data-e="B" onclick="act('ers','B')">BALANCED</button><button data-e="D" onclick="act('ers','D')">DEPLOY</button><button data-e="O" onclick="act('ers','O')">OVERTAKE</button></div>
+<h2>DRS (SAYAP BELAKANG)</h2><div class="m">Sayap terbuka di lurusan agar lebih cepat saat dekat mobil di depan. AUTO = dipakai otomatis. MATI = tidak dipakai.</div><div class="g" style="grid-template-columns:1fr 1fr"><button data-ds="1" onclick="act('drs',1)">DRS AUTO</button><button data-ds="0" onclick="act('drs',0)">DRS MATI</button></div><div class="m" id="dl" style="margin-top:4px"></div>
+<h2 id="bth">BAN</h2><div class="m">Pilih jenis ban untuk pit stop berikutnya (di pra-balapan: ban untuk start).</div><div class="tyc"><button data-t="S" style="--tc:#ef4444" onclick="act('tyre','S')"><b>SOFT</b><small>Cepat, cepat aus</small></button><button data-t="M" style="--tc:#facc15" onclick="act('tyre','M')"><b>MEDIUM</b><small>Seimbang</small></button><button data-t="H" style="--tc:#e5e7eb" onclick="act('tyre','H')"><b>HARD</b><small>Awet, lebih lambat</small></button><button data-t="I" style="--tc:#22c55e" onclick="act('tyre','I')"><b>INTER</b><small>Trek basah</small></button><button data-t="W" style="--tc:#3b82f6" onclick="act('tyre','W')"><b>WET</b><small>Hujan deras</small></button></div><div id="btx"></div>
+<div class="g" style="grid-template-columns:1fr 1fr;margin-top:8px"><button onclick="act('box',1)">📥 BOX BOX</button><button onclick="act('cancel',1)">🚫 BATAL</button></div><div class="m" style="margin-top:4px">BOX BOX = panggil pembalap masuk pit untuk ganti ban. BATAL = batalkan panggilan, pembalap tetap di lintasan.</div>
+</div>
+<div class="p" id="p2"><div class="g" style="grid-template-columns:1fr 1fr;margin-bottom:6px"><button data-d="0" onclick="sel=0;ui=0">DRIVER A</button><button data-d="1" onclick="sel=1;ui=0">DRIVER B</button></div><div class="m" style="margin-bottom:3px">Bicara ke pembalap (dia membalas lewat radio)</div><div class="g" style="grid-template-columns:1fr 1fr;margin-bottom:6px"><button onclick="act('pace','P')">🔥 PUSH</button><button onclick="act('pace','C')">🛞 HEMAT BAN</button><button onclick="act('box',1)">📥 BOX BOX</button><button onclick="act('cancel',1)">🚫 STAY OUT</button><button onclick="act('ask',1)">❓ TANYA KONDISI</button><button id="rsb" onclick="rsT()">🔊 SUARA: ON</button></div><div id="rl"></div></div>
+<div class="p" id="p3"><div class="m" id="rm"></div>
+<div class="g"><button data-rc onclick="rcf('G')">GREEN</button><button data-rc onclick="rcf('Y')">YELLOW</button><button data-rc onclick="rcf('V')">VSC</button><button data-rc onclick="rcf('S')">SAFETY CAR</button><button data-rc onclick="rcf('R')">RED FLAG</button><button data-rc onclick="rst()">RESTART GRID</button></div>
+<div class="m" style="margin:6px 0 3px">Cuaca</div>
+<div class="g"><button data-rc onclick="rcw('dry')">CERAH</button><button data-rc onclick="rcw('ovc')">MENDUNG</button><button data-rc onclick="rcw('rain')">HUJAN</button><button data-rc onclick="rcw('pour')">HUJAN DERAS</button></div>
+<div class="m" style="margin:6px 0 3px">Sesi</div>
+<div class="g"><button data-rc id="nx" onclick="rcn()">MULAI FORMATION LAP</button><button onclick="sim=1">1x</button><button onclick="sim=2">2x</button><button onclick="sim=4">4x</button><button onclick="sim=8">8x</button></div><div class="m" style="margin-top:6px">2x/4x/8x hanya untuk balapan. Qualifying & formation lap selalu real-time (bisa di-skip lewat tombol di atas).</div>
+</div></div></div>
+<div id="res"><div id="rt"></div><div class="g" style="grid-template-columns:1fr 1fr;margin-top:10px"><button onclick="resHide=1">LIHAT TIMING</button><button class="on" id="rn" onclick="resNext()">MENU UTAMA</button></div></div>
+<div id="cr"></div>
+<script>
+/* NRT F1 PIT WALL MANAGER - satu file. Jaringan: BroadcastChannel (antar tab).
+   Untuk server nyata, ganti isi tx()/BroadcastChannel dengan WebSocket atau Supabase Realtime channel dengan pesan yang sama (hi, slot, lob, ping, act, snap). */
+const $=s=>document.querySelector(s),R=Math.random,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),E=.92,X=.07,PD=1+X-E;
+const TRK={
+Monza:{T:81,aero:25,gear:80,km:5.793,drs:[[0.012,0.102],[0.604,0.738]],lb:[[213.3,61.6,"1-2 Rettifilo"],[275.4,49.1,"3 Curva Grande"],[319.6,47.3,"4-5 Roggia"],[360.8,51.2,"6 Lesmo 1"],[370.7,97.0,"7 Lesmo 2"],[235.1,167.1,"8-10 Ascari"],[30.0,176.5,"11 Parabolica"]],pts:[[125.4,97.9],[133.4,94.8],[141.5,91.8],[149.5,88.7],[157.5,85.6],[165.6,82.5],[173.6,79.4],[181.7,76.3],[189.7,73.2],[197.7,70.2],[202.1,68.5],[204.8,68.2],[207.2,69.1],[209.1,71],[211.2,73.3],[213.3,74.9],[215.9,75.4],[218.5,74.8],[226.3,71.1],[234,67.3],[241.8,63.6],[247.5,61.2],[253.5,59.1],[259.5,57.4],[265.6,56],[271.8,54.9],[278,54.3],[284.3,53.9],[290.5,54],[299.1,54.5],[302.5,54.7],[304.9,54.4],[307,53.3],[309,51.6],[311.2,50.1],[313.6,49.5],[316.2,49.6],[324.8,50.2],[333.4,50.8],[341.9,51.4],[344.5,51.9],[346.9,52.9],[349,54.5],[350.8,56.4],[352,58.7],[352.7,61.2],[354.5,69.6],[356.3,78.1],[358,86.5],[358.9,90.6],[358.9,93.2],[358.3,95.8],[357,98],[355.1,99.9],[352.8,101.2],[344.7,104.1],[336.6,107],[328.5,110],[320.4,112.9],[312.3,115.8],[304.2,118.8],[296.1,121.7],[288,124.7],[279.9,127.6],[271.8,130.5],[263.7,133.5],[255.5,136.4],[247.4,139.3],[239.6,142.2],[237.3,143.5],[235.3,145.2],[233.7,147.2],[231.4,151],[229.6,153],[227.5,154.5],[225.1,155.5],[222.5,156],[219.9,155.9],[217.5,155.4],[214.9,154.7],[212.2,154.5],[209.6,154.8],[207.1,155.6],[199,158.6],[190.9,161.5],[182.8,164.4],[174.7,167.4],[166.6,170.3],[158.5,173.3],[150.4,176.2],[142.3,179.1],[134.1,182.1],[126,185],[117.9,187.9],[109.8,190.9],[101.7,193.8],[93.6,196.7],[91.1,197.3],[88.5,197.9],[85.9,198.2],[83.3,198.4],[80.7,198.5],[78.1,198.4],[75.5,198.1],[72.9,197.7],[70.3,197.1],[67.8,196.4],[65.4,195.5],[62.9,194.4],[60.6,193.2],[58.4,191.9],[56.2,190.4],[54.2,188.8],[52.3,187],[50.5,185.1],[48.8,183.1],[47.3,181],[46,178.7],[44.8,176.4],[43.7,174],[42.8,171.6],[42.1,169.1],[41.6,166.5],[41.2,163.9],[41,161.3],[41,158.7],[41.2,156.1],[41.5,153.5],[42.1,151],[42.8,148.5],[43.6,146],[44.7,143.6],[45.9,141.3],[47.2,139],[49,136.5],[51,134],[53.1,131.7],[55.3,129.5],[57.6,127.4],[60.1,125.4],[62.6,123.6],[65.3,122],[68,120.5],[70.9,119.1],[78.9,116],[86.9,112.9],[95,109.8],[103,106.7],[111.1,103.6],[119.1,100.5]]},
+Suzuka:{T:90,km:5.807,aero:65,gear:55,pts:[[200,205],[300,205],[352,185],[350,140],[305,122],[250,148],[200,118],[232,72],[300,56],[330,28],[250,22],[170,45],[110,28],[55,60],[62,115],[120,140],[95,180],[120,205]]},
+Spa:{T:105,km:7.004,aero:45,gear:70,pts:[[200,205],[290,200],[355,160],[380,105],[345,62],[275,42],[222,62],[172,44],[108,20],[58,42],[48,92],[90,122],[104,168],[140,205]]},
+Interlagos:{T:71,km:4.309,aero:70,gear:40,pts:[[200,205],[270,205],[335,198],[368,168],[332,140],[272,150],[240,118],[290,88],[335,60],[282,30],[212,45],[170,80],[110,60],[50,82],[40,132],[78,172],[130,205]]}};
+const TM=[["MER","#14b8a6",1.004,[["RUS",63,"George Russell"],["ANT",12,"Kimi Antonelli"]],"Mercedes"],["FER","#e10600",1.002,[["LEC",16,"Charles Leclerc"],["HAM",44,"Lewis Hamilton"]],"Ferrari"],["MCL","#f59e0b",1,[["NOR",1,"Lando Norris"],["PIA",81,"Oscar Piastri"]],"McLaren"],["RBR","#2563eb",.998,[["VER",3,"Max Verstappen"],["HAD",6,"Isack Hadjar"]],"Red Bull Racing"],["AMR","#22c55e",.996,[["ALO",14,"Fernando Alonso"],["STR",18,"Lance Stroll"]],"Aston Martin"],["WIL","#38bdf8",.994,[["ALB",23,"Alexander Albon"],["SAI",55,"Carlos Sainz"]],"Williams"],["ALP","#ec4899",.992,[["GAS",10,"Pierre Gasly"],["COL",43,"Franco Colapinto"]],"Alpine"],["HAS","#94a3b8",.99,[["OCO",31,"Esteban Ocon"],["BEA",87,"Oliver Bearman"]],"Haas"],["RBU","#6366f1",.988,[["LAW",30,"Liam Lawson"],["LIN",41,"Arvid Lindblad"]],"Racing Bulls"],["AUD","#e5e7eb",.986,[["HUL",27,"Nico Hulkenberg"],["BOR",5,"Gabriel Bortoleto"]],"Audi"],["CAD","#a3e635",.984,[["PER",11,"Sergio Perez"],["BOT",77,"Valtteri Bottas"]],"Cadillac"]];
+const TY={S:{c:"#ef4444",p:1,w:11,wet:.55,pw:.35},M:{c:"#facc15",p:.987,w:7,wet:.62,pw:.4},H:{c:"#e5e7eb",p:.974,w:4.5,wet:.68,pw:.45},I:{c:"#22c55e",p:.93,w:6,wet:.99,pw:.78,r:1},W:{c:"#3b82f6",p:.88,w:5,wet:.93,pw:.97,r:1}};
+const PACE={C:{p:.975,w:.8,h:-4},B:{p:1,w:1,h:0},P:{p:1.02,w:1.35,h:7}};
+/* ERS: b = laju pemakaian baterai per detik (negatif = mengisi/harvest). Pengereman selalu mengisi (regen), deploy hanya menguras di lurusan. */
+const ERS={H:{p:.985,b:-1.6,h:-3},B:{p:1,b:.8,h:0},D:{p:1.015,b:2,h:5},O:{p:1.03,b:4.2,h:10}};
+const WX={dry:["Cerah","☀"],ovc:["Mendung","☁"],rain:["Hujan","🌧"],pour:["Hujan Deras","⛈"]};
+const FL={G:["GREEN","#22c55e",1],Y:["YELLOW","#facc15",.88],V:["VSC","#f59e0b",.62],S:["SAFETY CAR","#f97316",.5],R:["RED FLAG","#e10600",0]};
+const PR={G:0,Y:1,V:2,S:3,R:4},PH={QUALI:"QUALIFYING",FORM:"FORMATION LAP",GRID:"GRID",RACE:"RACE",FINISH:"FINISH"};
+let G=null,TK,role="TP",net={mode:"local",host:1,slot:0,code:"",pr:[],su:[],name:"Principal",ch:null},cfg={trk:"Monza",team:1,qm:8,laps:10,aero:50,gear:50,care:50,ai:1},sim=1,sel=0,tab=0,M,P,ML,PL,els=[],ui=0,sn=0,last=0,fr=0;
+const KS=3.7,eff=c=>c.fin?c.fl-c.ft*1e-7:c.d,sx=c=>"Sektor "+(1+Math.min(2,Math.floor((((c.d%1)+1)%1)*3))),sd=k=>-.0065*(k+1),lt=q=>Math.floor(q/60)+":"+(q%60).toFixed(3).padStart(6,"0"),ck=q=>{q=Math.ceil(Math.max(0,q));return String(Math.floor(q/60)).padStart(2,"0")+":"+String(q%60).padStart(2,"0")},kmh=c=>!c||!c.v?0:c.st&&c.st[0]=="P"?Math.min(80,Math.round(c.v*TK.km*3600*.65)):Math.round(c.v*TK.km*3600);
+const canRC=()=>net.host&&role=="RC",auto=()=>net.host&&role!="RC";
+const isHum=c=>{const t=c.i>>1;return net.mode=="local"?t==0:(t==0||(net.pr[t]&&Date.now()-net.pr[t].s<6000))};
+function sf(c){return 1-(Math.abs(c.aero-TK.aero)*.0003+Math.abs(c.gear-TK.gear)*.00025)}
+let lastRid=0,CR=null,cam="auto",vb={x:0,y:0,w:400,h:226},resHide=0,BRK=[],VMP=[];const VM=d=>VMP.length?VMP[Math.floor(((d%1)+1)%1*VMP.length)%VMP.length]:1,BR=d=>BRK.length?BRK[Math.floor(((d%1)+1)%1*BRK.length)%BRK.length]:0;
+function bt(c,dt,m,f){const er=ERS[m],br=BR(c.d);c.bd=(4*br*f-(er.b>0?er.b*(1-br):er.b))/KS;c.bat=cl(c.bat+c.bd*dt,0,100)}
+const RH='<div class="rh"><span>P</span><span>NAMA</span><span>TIM</span><span>BAN</span><span>%</span><span>WAKTU / GAP</span><span>STATUS</span></div>';
+
+/* ===== MENU ===== */
+function sl(l,k){return `<div>${l}: <b id="v${k}">${cfg[k]}</b><input type="range" min="0" max="100" value="${cfg[k]}" oninput="cfg.${k}=+this.value;$('#v${k}').textContent=this.value;setup()"></div>`}
+function menu(){const on=(a,b)=>a==b?"on":"";
+$("#menu").innerHTML=`<h1>F1 PIT WALL MANAGER</h1><div class="m">Anda mengelola: <b style="color:${TM[cfg.team][1]}">${TM[cfg.team][4]}</b> · ${TM[cfg.team][3].map(d=>d[2]+" #"+d[1]).join(" / ")}</div>
+<h2>SIRKUIT</h2><div class="g">${Object.keys(TRK).map(k=>`<button class="${on(k,cfg.trk)}" onclick="cfg.trk='${k}';menu()">${k}</button>`).join("")}</div>
+<h2>MODE</h2><div class="g"><button class="${on(net.mode,'local')}" onclick="goLocal()">Lokal (sim 5 slot)</button><button class="${on(net.mode,'room')}" onclick="net.mode='room';menu()">Online Room (5 pemain)</button></div>
+<h2>TIM F1 ANDA</h2><div class="g" style="grid-template-columns:repeat(2,1fr)">${TM.map((t,k)=>`<button data-tm style="--tc:${t[1]}" class="${on(k,cfg.team)}" ${net.host?"":"disabled"} onclick="cfg.team=${k};menu()">${t[4]}</button>`).join("")}</div>${net.host?"":'<div class="m">Tim ditentukan oleh Host.</div>'}
+<h2>CAREER MODE</h2><div class="m">Musim penuh: kumpulkan poin, dapat budget R&D, upgrade mobil, rebut gelar juara. Progres tersimpan otomatis.</div>${net.mode=="local"?crMenu():'<div class="m">Career hanya tersedia di mode Lokal.</div>'}
+<h2>NAMA PRINCIPAL</h2><input value="${net.name}" oninput="net.name=this.value">
+${net.mode=="room"?`<h2>ROOM CODE ${net.code?": <b>"+net.code+"</b>":""}</h2><div class="g"><input id="rc" placeholder="Kode room" value="${net.code}"><button onclick="join(Math.random().toString(36).slice(2,6).toUpperCase(),1)">Buat Room (Host)</button><button onclick="join($('#rc').value.toUpperCase(),0)">Gabung</button></div>`:""}
+<h2>SLOT PEMAIN</h2><div id="sl"></div>
+${net.host?`<h2>PERAN</h2><div class="g"><button class="${on(role,'TP')}" onclick="role='TP';menu()">Team Principal</button><button class="${on(role,'RC')}" onclick="role='RC';menu()">Race Control / Host</button></div>`:""}
+<h2>CAR SETUP</h2>${sl("Aero Wing (rendah=speed, tinggi=downforce)","aero")}${sl("Gearbox Ratio (pendek-panjang)","gear")}${sl("Suspension / Tyre Care","care")}
+<h2>LEVEL BOT (LAWAN AI)</h2><div class="g" style="grid-template-columns:repeat(4,1fr)">${AMD.map((m,i)=>`<button class="${on(i,cfg.ai)}" onclick="cfg.ai=${i};menu()">${m.n}</button>`).join("")}</div><div class="m">${AMD[cfg.ai].d}</div>
+<h2>JUMLAH LAP: <b id="lv">${cfg.laps}</b></h2><input type="range" min="5" max="20" value="${cfg.laps}" oninput="cfg.laps=+this.value;$('#lv').textContent=this.value">
+<h2>DURASI QUALIFYING</h2><div class="g" style="grid-template-columns:repeat(5,1fr)">${[5,8,12,15,18].map(m=>`<button class="${on(m,cfg.qm)}" onclick="cfg.qm=${m};menu()">${m} mnt</button>`).join("")}</div><div class="m">Hitung mundur real-time (tidak dipercepat) dan bisa di-skip.</div>
+<br><br>${net.host?`<button class="on" style="width:100%;font-size:15px;min-height:44px" onclick="cfg.cr=0;start()">MULAI SESI (QUALIFYING)</button>`:`<div class="m">Menunggu Host memulai sesi…</div>`}<br>`;slots()}
+function lob(){if(net.mode=="local")return[0,1,2,3,4].map(i=>({n:i?"BOT Sim "+i:net.name,on:1}));
+if(net.host)return[0,1,2,3,4].map(i=>{const p=net.pr[i];return p?{n:p.n,on:i==0||Date.now()-p.s<6000}:{n:"(kosong)",on:0}});return net.lob||[]}
+function slots(){const e=$("#sl");if(!e)return;e.innerHTML=lob().map((p,i)=>`<div>Slot ${i+1} · ${i?"Team Principal":"Host / Race Control"} · ${p.n} · <span style="color:${p.on?"#22c55e":"#e10600"}">${p.on?"● online":"○ offline"}</span></div>`).join("")}
+function goLocal(){net.mode="local";net.host=1;net.slot=0;if(net.ch)net.ch.close();net.ch=null;menu()}
+function setup(){if(net.host)net.su[net.slot]=[cfg.aero,cfg.gear,cfg.care];else tx({t:"act",slot:net.slot,a:"setup",v:[cfg.aero,cfg.gear,cfg.care]})}
+
+/* ===== JARINGAN ===== */
+function tx(m){if(net.ch)net.ch.postMessage(m)}
+function join(code,host){if(!code)return;net.mode="room";net.code=code;net.host=host;net.pr=[];net.lob=null;if(net.ch)net.ch.close();net.ch=new BroadcastChannel("nrt-pw-"+code);net.ch.onmessage=e=>rx(e.data);
+if(host){net.slot=0;net.pr[0]={n:net.name,s:Date.now()};role="RC"}else{role="TP";net.slot=-1;net.id=Math.random().toString(36).slice(2);tx({t:"hi",id:net.id,n:net.name});setup()}menu()}
+function rx(m){if(net.host){
+if(m.t=="hi"){let s=net.pr.findIndex((p,i)=>p&&p.id==m.id);if(s<0)s=[1,2,3,4].find(k=>!net.pr[k]);if(s!=null){net.pr[s]={id:m.id,n:m.n,s:Date.now()};tx({t:"slot",id:m.id,slot:s})}}
+if(m.t=="ping"&&net.pr[m.slot])net.pr[m.slot].s=Date.now();
+if(m.t=="act"){if(m.a=="setup")net.su[m.slot]=m.v;else if((m.ci>>1)==m.slot)apply(m.ci,m.a,m.v)}
+}else{
+if(m.t=="slot"&&m.id==net.id){net.slot=m.slot;setup()}
+if(m.t=="lob")net.lob=m.p;
+if(m.t=="snap"){const f=!G;G=m.g;TK=TRK[G.trk];if(f||fr!=G.trk){fr=G.trk;$("#menu").style.display="none";$("#race").style.display="flex";build()}}}}
+setInterval(()=>{if(net.mode!="room"||!net.ch)return;if(net.host)tx({t:"lob",p:lob()});else if(net.slot>=0)tx({t:"ping",slot:net.slot});if($("#sl"))slots()},1000);
+
+/* ===== SESI ===== */
+function tord(){const o=TM.map((t,k)=>k);o.splice(o.indexOf(cfg.team),1);o.unshift(cfg.team);return o}
+function mkCars(){const T=TRK[cfg.trk],O=tord();return O.flatMap((k,j)=>[0,1].map(h=>{const i=j*2+h,t=TM[k],d=t[3][h];return{i,t:t[0],dc:d[0],nm:d[2],col:t[1],str:t[2]+((cfg.cr&&CR&&CR.dev[t[0]])||0)+((cfg.cr&&CR&&CR.team==k&&CR.drv)?CR.drv[h]*.0005:0)+(h?-.001:.001),n:d[1],aim:k%3,tyre:["H","M","S"][Math.floor(R()*3)],wear:0,pace:"B",ers:"B",eng:92,bat:60,st:"GRID",d:0,gp:i,box:0,next:"M",pt:0,dE:0,dmg:0,spin:0,hot:0,duel:0,pits:0,v:0,dnf:0,blue:0,w8:0,sc:0,an:0,r:i,q:0,
+aero:T.aero+R()*20-10,gear:T.gear+R()*20-10,care:40+R()*30,thr:[58,66,76][k%3]+R()*10,pb:.2+.6*k/(TM.length-1)}}))}
+function start(){TK=TRK[cfg.trk];setup();G={trk:cfg.trk,laps:cfg.laps,phase:"QUALI",flag:"G",wx:"dry",t:0,wt:150,cars:mkCars(),rad:[],lights:0,ft:0,gt:0,qa:0,qdone:0,ql:cfg.qm*60,fp:0,ev:[],chk:0,ct:0,fn:0,fw:"",pq:0,pn:0,fexp:0,ro:null,hold:1,base:0};
+G.cars.forEach(c=>{const s=net.su[c.i>>1];if(s){c.aero=s[0];c.gear=s[1];c.care=s[2]}if(isHum(c))c.tyre="M"});
+G.cars.slice(0,2).forEach(c=>{c.aero=cfg.aero;c.gear=cfg.gear;c.care=cfg.care});
+resHide=0;lastRid=0;vb={x:0,y:0,w:400,h:226};qinit();$("#menu").style.display="none";$("#race").style.display="flex";fr=G.trk;build();tabs(0)}
+function rad(x,w,ci,k){G.rad.push({id:(G.rid=(G.rid||0)+1),t:(G.phase=="QUALI"?G.qa:G.t)|0,w:w||"RC",x,c:ci,k});if(G.rad.length>40)G.rad.shift()}
+/* ===== QUALIFYING: durasi dipilih (menit), hitung mundur real-time. Tiap run = out lap + 1-2 lap terbang + in lap ===== */
+const wn=()=>G.wx=="pour"?"W":G.wx=="rain"?"I":null,qrank=()=>[...G.cars].sort((a,b)=>(a.q||9e9)-(b.q||9e9)||a.i-b.i).forEach((c,k)=>c.gp=k),
+inZ=d=>{const z=((d%1)+1)%1;return TK.drs&&TK.drs.some(q=>z>=q[0]&&z<=q[1])};
+function qinit(){const o=[...G.cars].sort(()=>R()-.5);G.qa=0;G.qdone=0;
+o.forEach((c,k)=>{c.rt=c.tyre;c.q=0;c.qn=0;c.qx=0;c.qm="GARAGE";c.qg=4+k*1.8+R()*1.2;c.qpb=cl(c.pb+(c.i%2?.03:-.03),.05,.95);c.dE=E;c.d=E+c.qpb*PD;c.st="PIT_BOX";c.v=0;c.bad=0;c.wear=0;c.bat=60;c.bd=0;c.ls=0;c.lt=0;c.runs=0;c.maxr=isHum(c)?3:2+(R()<.4?1:0);c.qr=2;c.qbox=0;c.dr=0;
+if(isHum(c)){c.tyre=wn()||"S";c.ers="B";c.pace="B"}else c.tyre=wn()||(c.aim?"S":"M")});
+rad("QUALIFYING "+(G.ql/60)+" menit, real-time (tidak dipercepat). Tiap run: out lap + 1-2 lap terbang. Out lap pakai HARVEST, lalu DEPLOY di lap terbang. Lap harus DIMULAI sebelum waktu habis.","RC")}
+function qlap(c){const h=isHum(c),g=G;if(!h){c.tyre=wn()||(c.aim?"S":"M");c.pace=c.qn&&c.aim==2?"P":"B";c.ers=c.qn?"O":"D"}
+let m=c.ers;if((m=="O"&&c.bat<45)||(m=="D"&&c.bat<25)){m="B";if(h)rad("Baterai ERS kurang ("+(c.bat|0)+"%), lap ini jalan mode BALANCED.","ENG",c.i)}
+c.qe=m;const ty=TY[c.tyre],pc=PACE[c.pace],er=ERS[m],gr=g.wx=="pour"?ty.pw:g.wx=="rain"?ty.wet:g.wx=="ovc"?.985:1,ds=(g.wx=="dry"||g.wx=="ovc")&&!c.drsOff?.994:1;
+c.lt=TK.T*(1+(1-c.str)*3+(1-sf(c))+R()*(h?.012:AM().q))*(1+.0025*c.qn)*(h?1:1-AM().p)*ds/(ty.p*pc.p*er.p*(.55+.45*gr));
+c.bad=R()<(c.pace=="P"?.07:0)+(m=="O"?.03:0)?1:0;c.qm="FLY "+(c.qn+1);c.ls=g.qa;
+if(h)rad("Lap terbang "+(c.qn+1)+"/"+c.qr+": ban "+c.tyre+", ERS "+m+", pace "+c.pace+(ds<1?", DRS siap":"")+".","ENG",c.i)}
+function qstep(dt){const g=G,ps=PD/(.32*TK.T),sv=1/(TK.T*1.2),rem=g.ql-g.qa;g.qa+=dt;
+g.cars.forEach(c=>{const hm=isHum(c),pd=c.d;c.bd=0;c.dr=0;
+if(c.qx==0){c.v=0;if(rem<TK.T*1.4){c.qx=6;c.qm="SELESAI"}else if(g.qa>=c.qg){c.qx=1;c.runs++;c.qr=hm?2:(R()<.55?2:1);c.qbox=0;c.st="PIT_OUT";c.qm="PIT OUT";if(hm)rad("Run "+c.runs+": keluar pit, out lap. Pakai HARVEST untuk isi baterai, lalu DEPLOY di lap terbang.","ENG",c.i)}}
+else if(c.qx==1){c.d+=ps*dt;c.v=ps;if(c.d-c.dE>=PD){c.d=c.dE+PD;c.st="TRACK";c.qx=2;c.qm="OUT LAP";c.ls=g.qa;if(!hm)c.ers="H"}}
+else if(c.qx==2){c.v=sv*VM(c.d);c.d+=c.v*dt;bt(c,dt,c.ers,1);if(Math.floor(c.d)>Math.floor(pd)){if(g.qa<g.ql&&!c.qbox){c.qx=3;c.qn=0;qlap(c)}else{c.qx=4;c.qm="IN LAP";if(!hm)c.ers="H"}}}
+else if(c.qx==3){c.v=VM(c.d)/c.lt;c.d+=c.v*dt;bt(c,dt,c.qe,1);c.dr=(g.wx=="dry"||g.wx=="ovc")&&!c.drsOff?(inZ(c.d)?2:1):0;
+if(Math.floor(c.d)>Math.floor(pd)){const t=c.lt;
+if(c.bad){if(hm)rad("Lap "+(c.qn+1)+" DIHAPUS (melewati batas lintasan).","RC",c.i)}
+else{if(hm)rad("Lap "+(c.qn+1)+": "+lt(t)+(c.q&&t>=c.q?" (tidak lebih cepat)":""),"ENG",c.i);
+if(!c.q||t<c.q){const pl=g.cars.find(o=>o.gp==0&&o.q);c.q=t;qrank();if(c.gp==0&&pl!=c)rad("POLE sementara: "+c.dc+" "+lt(t),"RC")}}
+c.qn++;if(c.qn<c.qr&&g.qa<g.ql&&!c.qbox)qlap(c);else{c.qx=4;c.qm="IN LAP";if(!hm)c.ers="H"}}}
+else if(c.qx==4){c.v=sv*VM(c.d);c.d+=c.v*dt;bt(c,dt,c.ers,1);if(c.d%1>=E){c.st="PIT_IN";c.dE=Math.floor(c.d)+E;c.qx=5}}
+else if(c.qx==5){c.d+=ps*dt;c.v=ps;if((c.d-c.dE)/PD>=c.qpb){c.st="PIT_BOX";c.d=c.dE+c.qpb*PD;c.v=0;
+if(c.runs<c.maxr&&g.ql-g.qa>TK.T*2.6){c.qx=0;c.qm="GARAGE";c.qg=g.qa+8+R()*25}else{c.qx=6;c.qm="SELESAI"}}}});
+if(!g.qdone&&g.cars.every(c=>c.qx>5))qend();
+if(g.qdone&&g.qa-g.qe>4&&auto())form()}
+function qskip(){const g=G,ty=TY[wn()||"S"],gr=g.wx=="pour"?ty.pw:g.wx=="rain"?ty.wet:g.wx=="ovc"?.985:1;
+g.cars.forEach(c=>{const t=TK.T*(1+(1-c.str)*3+(1-sf(c))+R()*.012)/(ty.p*1.015*(.55+.45*gr));if(!c.q||t<c.q)c.q=t});
+g.qa=Math.max(g.qa,g.ql);rad("Qualifying dilewati. Hasil dihitung otomatis.","RC");qend()}
+function qend(){const g=G;if(g.qdone)return;g.qdone=1;g.qe=g.qa;qrank();
+g.cars.forEach(c=>{c.st="GRID";c.dE=0;c.d=sd(c.gp);c.v=0;c.wear=0;c.tyre=c.rt;c.ers="B";c.pace="B";c.bat=60;c.bd=0;c.dr=0;c.qx=6;c.qm="SELESAI"});
+const p=g.cars.find(c=>c.gp==0);rad("Qualifying selesai. POLE: "+p.dc+" ("+p.t+") "+lt(p.q),"RC");
+g.cars.forEach(c=>{if(isHum(c))rad(c.dc+" start P"+(c.gp+1)+". Pilih ban start di tab STRATEGI.","ENG",c.i)})}
+const scv=()=>120/(TK.km*3600);
+function form(){G.phase="FORM";G.ft=0;G.fp=0;rad("Formation lap dimulai — Safety Car memandu semua mobil dengan kecepatan 120 km/jam (bisa di-skip).")}
+function skip(){if(G&&G.phase=="FINISH"){resHide=0;return}if(!G||!net.host)return;if(G.phase=="QUALI"&&!G.qdone)qskip();else if(G.phase=="FORM"){rad("Formation lap dilewati.");lights(0)}}
+function lights(base){G.sc=null;G.phase="GRID";G.gt=0;G.hold=.5+R()*1.2;G.base=base||0;const nd=G.wx=="pour"?"W":G.wx=="rain"?"I":null;G.cars.forEach(c=>{if(!c.dnf){c.d=G.base+sd(c.gp);c.st="GRID";c.v=0;if(!base)c.gs=c.gp+1;if(!isHum(c)){if(nd)c.tyre=nd;else if(c.tyre=="I"||c.tyre=="W")c.tyre="M"}}})}
+function setFlag(f,src,dur,why){const g=G;if(src!="auto"&&!canRC())return;
+if(src=="auto"&&(g.flag=="R"||(f!="G"&&PR[f]<=PR[g.flag])))return;if(g.phase!="RACE")return;
+g.flag=f;g.fw=why||(src!="auto"&&f!="G"?"oleh Race Control":"");g.fexp=src=="auto"&&f!="G"&&f!="S"?g.t+(dur||10)*KS:0;
+if(f=="R")g.ro=g.cars.filter(c=>!c.dnf).sort((a,b)=>b.d-a.d).map(c=>c.i);
+rad({G:"Green flag — balapan normal.",Y:"YELLOW FLAG",V:"VIRTUAL SAFETY CAR — kurangi kecepatan",S:"SAFETY CAR — SC keluar dari pit (120 km/jam, 2 lap). Semua mobil menyusul leader & tetap di belakang SC",R:"RED FLAG — balapan dihentikan, urutan posisi dikunci"}[f]+(g.fw&&f!="G"?" — "+g.fw:""),"RC");if(DV.flag[f])drvSay(DV.flag[f],"flag");if(f=="S"){if(!g.sc)g.sc={ph:"WAIT",d:0,v:0,run:0,pe:0,end:0}}else if(!(g.sc&&g.sc.ph=="IN"))g.sc=null}
+function rcf(f){setFlag(f,"rc")}
+function rcw(w){if(canRC()){G.wx=w;rad("Race Control: cuaca "+WX[w][0]+".","RC")}}
+function rcn(){if(canRC()&&G.phase=="QUALI"&&G.qdone)form()}
+function rst(){if(!canRC()||G.flag!="R"||!G.ro)return;const g=G,o=g.ro.map(i=>g.cars[i]).filter(c=>!c.dnf),L=Math.floor(o[0].d)+1;
+o.forEach((c,k)=>{c.gp=k;c.box=0;c.spin=0;c.dmg=0;c.pt=0});g.fexp=0;lights(L);
+rad("Restart Grid: mobil disusun sesuai urutan terakhir sebelum Red Flag.","RC")}
+function wxChange(){const g=G,o=g.wx,r=R();g.wx=o=="dry"?(r<.3?"ovc":o):o=="ovc"?(r<.3?"rain":r<.55?"dry":o):o=="rain"?(r<.2?"pour":r<.55?"ovc":o):(r<.5?"rain":o);if(g.wx!=o){rad("Cuaca berubah: "+WX[g.wx][0]+". Cek grip & strategi pit.","ENG");if(g.wx=="rain"||g.wx=="pour")drvSay(pk(DV.rain),"rain")}}
+function apply(slot,a,v){const c=G&&G.cars[slot];if(!c||c.dnf)return;
+if(a=="pace"){drvCopy(c,"pace",v);c.pace=v}else if(a=="ers"){drvCopy(c,"ers",v);c.ers=v}else if(a=="ask")drvReport(c);else if(a=="drs")c.drsOff=v?0:1;
+else if(a=="tyre"){if(G.phase!="RACE"||G.flag=="R"){c.tyre=v;c.wear=0}else c.next=v}
+else if(a=="box"&&G.phase=="QUALI"){if(c.qx==2||c.qx==3){c.qbox=1;rad("Box, box "+c.dc+"! Masuk pit setelah lap ini.","ENG",slot,"box")}}
+else if(a=="box"){if(G.phase=="RACE"&&G.flag!="R"&&c.st=="TRACK"){c.box=1;rad("Box, box "+c.dc+"! Masuk pit lap ini, ban "+c.next+".","ENG",slot,"box");rad(c.dc+": Copy, menuju Pit Entry di kiri.","DRV",slot,"copy")}}
+else if(a=="cancel"){c.qbox=0;if(c.st=="TRACK"&&c.box){c.box=0;rad("Stay out, stay out.","ENG",slot);rad(c.dc+": Copy, tetap di lintasan.","DRV",slot,"copy")}}}
+function act(a,v){if(!G||net.slot<0)return;const ci=net.slot*2+sel;if(net.host)apply(ci,a,v);else tx({t:"act",slot:net.slot,ci,a,v})}
+function ev(x,col){G.ev.push({t:G.t,x,c:col});if(G.ev.length>12)G.ev.shift()}
+function inc(c){const rc=R()<.12,nm=c.nm||c.dc;
+if(c.duel&&R()<.55){const o=G.cars.find(o=>o!=c&&!o.dnf&&o.st=="TRACK"&&Math.abs(o.d-c.d)<.009),w=nm+" crash"+(o?" dengan "+(o.nm||o.dc):"")+" ("+sx(c)+")";c.dmg=1;rad("Kontak! "+w+". Sayap/bodi rusak.","ENG",c.i);setFlag("Y","auto",9,w)}
+else{c.spin=(4+R()*3)*1.5;const w=nm+" spin ("+sx(c)+")";rad(c.dc+" tergelincir!","DRV",c.i);setFlag(rc?"S":"Y","auto",rc?25:10,w);if(R()<.04){c.dnf=1;c.st="OUT";rad(nm+" crash — keluar dari balapan (DNF).","RC")}}}
+function ai(c,g){if(g.t<c.an)return;c.an=g.t+1;const rem=g.laps-c.d;
+c.pace=c.eng>105+AM().h?"C":c.aim==2&&c.wear<65?"P":c.aim==0&&c.wear>50?"C":"B";
+c.ers=c.eng>106||c.bat<20?"H":c.duel&&c.bat>35?(c.aim==2?"O":"D"):c.bat>85?"D":"B";
+const wx=g.wx,nd=wn(),sk=c.tyre!="I"&&c.tyre!="W";
+if(!c.box&&c.st=="TRACK"&&rem>1.2&&R()<AM().w){if(nd&&(sk||(wx=="pour"&&c.tyre=="I"))){c.box=1;c.next=nd}else if(!nd&&!sk&&wx!="ovc"){c.box=1;c.next=rem>5?"M":"S"}}
+if(!c.box&&c.st=="TRACK"&&rem>1.6&&c.pits<2){let go=c.wear>c.thr+AM().l||(c.dmg&&rem>2.5);
+if(!go&&g.flag=="S"&&!c.sc&&c.wear>30&&R()<.6){go=1;c.sc=1}
+if(go){c.box=1;c.next=nd||(rem>6?(c.aim==2?"M":"H"):rem>3.5?"M":"S")}}}
+function step(dt){const g=G,ph=g.phase;
+if(ph=="QUALI"){qstep(dt);return}
+if(ph=="FORM"){const V=scv();g.ft+=dt;g.fp+=V*dt;g.cars.forEach(c=>{c.d=sd(c.gp)-1+g.fp;c.v=V});const q=g.sc&&g.sc.in?g.sc:{ph:"FORM",in:0,pe:0};q.d=g.fp-1+.04;q.v=V;if(!q.in&&q.d>=E-1){q.in=1;q.pe=0}if(q.in)q.pe+=dt/(.32*TK.T);g.sc=q;if(g.fp>=1){g.sc=null;lights(0)}return}
+if(ph=="GRID"){g.gt+=dt;g.lights=Math.min(5,Math.floor(g.gt/.9));
+if(g.gt>4.5+g.hold){g.lights=0;g.phase="RACE";g.flag="G";g.cars.forEach(c=>{if(!c.dnf)c.st="TRACK"});rad("LIGHTS OUT! Balapan dimulai.")}return}
+if(ph!="RACE"||g.flag=="R")return;
+g.t+=dt;const f=FL[g.flag][2],rain=g.wx=="rain"||g.wx=="pour",al=g.cars.filter(c=>!c.dnf).sort((a,b)=>eff(b)-eff(a));
+g.wt-=dt;if(g.wt<=0){g.wt=(30+R()*30)*KS;wxChange()}
+if(g.fexp&&g.t>g.fexp)setFlag("G","auto");
+if(g.sc){const s=g.sc,V=scv(),fe=(E+PD)%1;
+if(s.ph=="IN"){s.pe+=dt/(.32*TK.T);if(s.pe>=1)g.sc=null}
+else if(g.flag=="S"){if(s.ph=="WAIT"){const l=al.find(c=>c.st=="TRACK"&&!c.fin);if(l){const rel=(((fe-l.d)%1)+1)%1;if(rel>.05&&rel<.3){s.d=l.d+rel;s.ph="RUN";s.v=V;rad("Safety car keluar dari pit dan memimpin lintasan (120 km/jam, 2 lap). Semua mobil boleh mendekati leader.","RC")}}}
+else if(s.ph=="RUN"){const pf=((s.d%1)+1)%1;s.d+=V*dt;s.run+=V*dt;s.v=V;const nf=((s.d%1)+1)%1;
+if(!s.end&&s.run>=1){s.end=1;rad("Safety car masuk pit akhir lap ini. Bersiap restart, tetap rapat di belakang SC.","RC")}
+if(s.end&&pf<E&&nf>=E){s.ph="IN";s.pe=0;rad("Safety car masuk pit — GREEN FLAG, restart!","RC");setFlag("G","auto")}}}}
+al.forEach((c,k)=>{const ty=TY[c.tyre],pc=PACE[c.pace],hum=isHum(c),pd0=c.d;const em=(c.ers=="D"||c.ers=="O")&&c.bat<3?"B":c.ers,er=ERS[em],br=c.st=="TRACK"?BR(c.d):0,ep=er.b>0?1+(er.p-1)*(1-br):er.p;
+c.duel=al.some(o=>o!=c&&o.st=="TRACK"&&Math.abs(o.d-c.d)<.009)?1:0;
+c.blue=al.some(o=>o.st=="TRACK"&&o.d>c.d+1&&o.d<c.d+1.05)?1:0;
+if(!hum&&!c.fin)ai(c,g);if(hum&&!c.fin&&c.st=="TRACK")drvTalk(c,g,k);
+let sp=1/TK.T*c.str*sf(c)*(hum?1:1+AM().p)*ty.p*pc.p*ep*(1-.1*(c.wear/100)**2-(c.wear>92?.04:0))*(.55+.45*(rain?(g.wx=="pour"?ty.pw:ty.wet):g.wx=="ovc"?.985:1))*(c.dmg?.965:1)*(c.eng>108?.95:1)*(c.blue?.97:1);
+c.drs=0;c.dr=0;if(TK.drs&&g.flag=="G"&&!rain&&!c.drsOff&&c.st=="TRACK"&&c.d>=2&&c.spin<=0&&!c.fin){const a=al[k-1],z=((c.d%1)+1)%1;if(a&&a.st=="TRACK"&&a.d>c.d&&a.d-c.d<1/TK.T){c.dr=1;if(TK.drs.some(q=>z>=q[0]&&z<=q[1])){c.drs=1;c.dr=2;sp*=1.04;if(hum&&!c.dn){c.dn=1;rad("DRS terbuka, gap < 1 detik.","ENG",c.i)}}}}if(!c.drs)c.dn=0;
+if(c.st=="TRACK")sp*=VM(c.d);if(c.fin)sp*=.45;
+if(c.spin>0){c.spin-=dt;sp*=.15}
+if(c.st=="TRACK"){const pd=c.d,a=al[k-1],sR=g.flag=="S"&&g.sc&&g.sc.ph=="RUN"?g.sc:null,ah=a&&a.st=="TRACK"?a:(k==0?sR:(sR&&al.slice(0,k).reverse().find(o=>o.st=="TRACK"))||sR),ff=g.flag=="S"?1:f;sp*=ff;let nd=c.d+sp*dt;
+if((g.flag=="S"||g.flag=="V")&&ah)nd=Math.max(c.d,Math.min(nd,ah.d-.012));
+if(sR&&k==0)nd=Math.max(c.d,Math.min(nd,sR.d-.012));
+c.v=(nd-c.d)/dt;c.d=nd;
+if(c.box&&Math.floor(pd)==Math.floor(c.d)&&pd%1<E&&c.d%1>=E){c.st="PIT_IN";c.dE=Math.floor(c.d)+E;if(hum)rad("Masuk Pit Entry (kiri), batas kecepatan pit lane.","DRV",c.i)}
+c.wear=Math.min(100,c.wear+ty.w*pc.w*(1.12-.3*c.care/100)*(rain?.85:1)*(ty.r&&!rain?2.2:1)*(1+.25*c.duel)*(c.tt>110?1.12:c.tt<70?1.06:1)*sp*dt);
+if((g.flag=="G"||g.flag=="Y")&&c.spin<=0&&!c.fin){const rk=.0005*(hum?1:AM().e)*(1+(c.wear>88?3:0)+(rain?2.5:0)+(c.pace=="P"?1:0)+(c.ers=="D"||c.ers=="O"?1:0)+c.duel*2+(c.eng>108?1:0));if(R()<rk*dt/KS)inc(c)}
+}else if(c.st!="OUT"){const ps=PD/(.32*TK.T),pS=()=>(c.d-c.dE)/PD;
+if(c.st=="PIT_IN"){c.d+=ps*dt;c.v=ps;if(pS()>=c.pb){if(g.cars[c.i^1].st=="PIT_BOX"){c.d=c.dE+c.pb*PD;c.v=0}else{c.st="PIT_BOX";c.pt=2.4+R()*.8+(c.dmg?1.6:0)-(c.i<2&&cfg.cr&&CR?CR.up.pit*.12:0)}}}
+else if(c.st=="PIT_BOX"){c.pt-=dt;c.v=0;if(c.pt<=0){c.tyre=c.next;c.wear=0;c.tt=62;c.dmg=0;c.pits++;c.box=0;c.w8=0;c.st="PIT_OUT";if(hum)rad("Pit stop selesai, ban "+c.tyre+". Keluar di kanan.","ENG",c.i)}}
+else if(c.st=="PIT_OUT"){c.d+=ps*dt;c.v=ps;if(pS()>=1){c.d=c.dE+PD;c.st="TRACK"}}}
+const L0=Math.floor(pd0),L1=Math.floor(c.d);
+if(!c.fin&&L1>L0){if(L1>=1){const lp=g.t-(c.l0||0);c.ll=lp;if(L1>=2&&(!c.bl||lp<c.bl))c.bl=lp}c.l0=g.t}
+if(!c.fin&&(c.d>=g.laps||(g.chk&&L1>L0&&L1>=1))){c.fin=1;c.ft=g.t-(c.d-(c.d>=g.laps?g.laps:L1))/Math.max(c.v,1e-5);c.fl=Math.min(g.laps,L1);c.box=0;g.fn++;
+if(!g.chk){g.chk=1;g.ct=g.t;rad("🏁 CHEQUERED FLAG! Pemenang: "+(c.nm||c.dc)+" ("+c.t+"). Menunggu semua pembalap melewati garis finish.","RC")}
+if(hum)rad("Finish! "+(c.nm||c.dc)+" melewati garis finish (urutan ke-"+g.fn+").","ENG",c.i)}
+const tg=(c.i<2&&cfg.cr&&CR?-CR.up.rel*1.2:0)+94+pc.h+er.h-(f<.7?7:0)-(rain?4:0)+c.duel*2;const dk=dt/KS;c.eng+=(tg-c.eng)*dk*.2;c.hot=c.eng>112?c.hot+dk:Math.max(0,c.hot-dk);
+{const tgT=78+(c.pace=="P"?9:c.pace=="C"?-7:0)+(c.duel?5:0)+c.wear*.1+(c.tyre=="S"?7:c.tyre=="H"?-5:0)-(rain?16:0)-(g.flag=="S"?24:g.flag=="V"?16:g.flag=="Y"?4:0)-(c.st[0]=="P"?12:0);if(c.tt==null)c.tt=72;c.tt+=(tgT-c.tt)*dk*.2}
+if(c.st=="TRACK"){bt(c,dt,em,f);if(hum&&c.bat<6&&!c.bw){c.bw=1;rad("Baterai ERS hampir habis. Pindah ke HARVEST untuk mengisi.","ENG",c.i)}if(c.bat>25)c.bw=0}else c.bd=0;
+if(hum){if(c.wear>80&&!c.w8){c.w8=1;rad("Ban kritis ("+(c.wear|0)+"%). Pertimbangkan pit.","ENG",c.i)}
+if(c.eng>108&&!c.th){c.th=1;rad("Mesin panas! Kurangi Push/ERS Deploy.","ENG",c.i)}if(c.eng<100)c.th=0}
+if(c.hot>8&&!c.dnf&&R()<.02*dk){c.dnf=1;c.st="OUT";rad((c.nm||c.dc)+" — mesin gagal, DNF.","RC");setFlag("Y","auto",12,(c.nm||c.dc)+" mesin mati di lintasan ("+sx(c)+")")}});
+g.pq+=dt;if(g.pq>=.25){const dq=g.pq;g.pq=0;const od=g.cars.filter(c=>!c.dnf).sort((a,b)=>eff(b)-eff(a));
+if(od.length!=g.pn){g.pn=od.length;od.forEach(c=>c.cr=0)}
+od.forEach((c,k)=>{const r=k+1;if(c.st[0]=="P")c.pitT=g.t;
+if(!c.cr||r==c.cr){c.cr=c.cr||r;c.pend=0;c.pt2=0;return}
+if(c.pend!=r){c.pend=r;c.pt2=0}else c.pt2+=dq;
+if(c.pt2>=1.5){const from=c.cr,v=od[k+1],w=od[k+2];c.cr=r;c.pend=0;c.pt2=0;
+if(r<from&&g.t>6&&!g.chk&&!c.fin&&c.st=="TRACK"&&g.t-(c.pitT||-99)>25&&v&&v.st=="TRACK"&&g.t-(v.pitT||-99)>25&&(!w||w.st[0]!="P"))ev((c.nm||c.dc).split(" ").pop()+"  ▲ P"+from+" → P"+r,c.col)}})}
+if(g.chk&&(g.cars.every(c=>c.dnf||c.fin)||g.t>g.ct+240)){g.phase="FINISH";g.flag="G";rad("Semua pembalap sudah melewati garis finish. Race selesai!","RC")}}
+
+/* ===== TRACK SVG ===== */
+function spl(p){const n=p.length;let d="M"+p[0];for(let i=0;i<n;i++){const a=p[(i+n-1)%n],b=p[i],c=p[(i+1)%n],e=p[(i+2)%n];d+=`C${b[0]+(c[0]-a[0])/6},${b[1]+(c[1]-a[1])/6} ${c[0]-(e[0]-b[0])/6},${c[1]-(e[1]-b[1])/6} ${c}`}return d+"Z"}
+function at(s,l){const a=M.getPointAtLength(s*ML),b=M.getPointAtLength(((s+.004)%1)*ML),dx=b.x-a.x,dy=b.y-a.y,h=Math.hypot(dx,dy)||1;return{x:a.x+dy/h*l,y:a.y-dx/h*l,a:Math.atan2(dy,dx)*180/Math.PI}}
+function build(){const sv=$("#svg"),D=spl(TK.pts);
+sv.innerHTML=`<path id="M" d="${D}" fill="none" stroke="#1b2128" stroke-width="13" stroke-linejoin="round"/>`;M=$("#M");ML=M.getTotalLength();
+const NS=240,hd=[];for(let k=0;k<NS;k++){const a=M.getPointAtLength(k/NS*ML),b=M.getPointAtLength((k+1)/NS%1*ML);hd.push(Math.atan2(b.y-a.y,b.x-a.x))}
+BRK=hd.map((_,k)=>{let d=Math.abs(hd[(k+5)%NS]-hd[(k+NS-1)%NS]);d=Math.min(d,2*Math.PI-d);return Math.min(1,d*1.4)});
+const cu=hd.map((_,k)=>{let d=Math.abs(hd[(k+3)%NS]-hd[(k+NS-3)%NS]);return Math.min(d,2*Math.PI-d)});
+const mk=sv=>{const g=cu.map(x=>1-.7*Math.pow(Math.min(1,x*sv),2));for(let it=0;it<3;it++){for(let k=NS*2-1;k>=0;k--){const a=k%NS,b=(k+1)%NS;g[a]=Math.min(g[a],g[b]+.09)}for(let k=0;k<NS*2;k++){const a=k%NS,b=(k+1)%NS;g[b]=Math.min(g[b],g[a]+.06)}}return g},kf=g=>g.reduce((s,x)=>s+1/x,0)/NS;
+let lo=.15,hi=4;for(let it=0;it<14;it++){((lo+hi)/2,kf(mk((lo+hi)/2))>1.33)?hi=(lo+hi)/2:lo=(lo+hi)/2}const g0=mk((lo+hi)/2);
+const ki=g0.reduce((s,x)=>s+1/x,0)/NS;VMP=g0.map(x=>x*ki);
+if(!TK.drs){const zs=[];let k0=g0.findIndex(x=>x<.9);if(k0<0)k0=0;let st=-1;for(let j=1;j<=NS;j++){const k=(k0+j)%NS,full=g0[k]>=.92;if(full&&st<0)st=j;if((!full||j==NS)&&st>=0){const ln=j-st+(full?1:0);if(ln>=NS*.04)zs.push([(k0+st)%NS/NS,ln]);st=-1}}
+TK.drs=zs.sort((a,b)=>b[1]-a[1]).slice(0,2).flatMap(z=>{const a=z[0]+.004,b=a+Math.min(z[1]-3,NS*.11)/NS;return b>1?[[a,1],[0,b-1]]:[[a,b]]})}
+const N=30,pp=[];for(let k=0;k<=N;k++){const s=(E+PD*k/N)%1,a=M.getPointAtLength(s*ML),b=M.getPointAtLength(((s+.003)%1)*ML),dx=b.x-a.x,dy=b.y-a.y,h=Math.hypot(dx,dy)||1,o=15*Math.min(1,k/4,(N-k)/4);pp.push([a.x+dy/h*o,a.y-dx/h*o])}
+sv.insertAdjacentHTML("beforeend",`${(TK.drs||[]).map(z=>`<path d="${D}" fill="none" stroke="#22c55e" stroke-width="9" opacity=".35" stroke-dasharray="${(z[1]-z[0])*ML} ${ML}" stroke-dashoffset="${-z[0]*ML}"/>`).join("")}${[0,1,2].map(k=>`<path d="${D}" fill="none" stroke="${["#e10600","#38bdf8","#facc15"][k]}" stroke-width="2.4" stroke-dasharray="${ML/3} ${ML}" stroke-dashoffset="${-k*ML/3}"/>`).join("")}<path id="P" d="M${pp.map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join("L")}" fill="none" stroke="#47515e" stroke-width="5" stroke-linejoin="round"/><text x="8" y="14" fill="#8a94a0" font-size="10">${G.trk.toUpperCase()} · ${TK.km} KM</text><text x="8" y="221" font-size="7"><tspan fill="#e10600">■ S1  </tspan><tspan fill="#38bdf8">■ S2  </tspan><tspan fill="#facc15">■ S3  </tspan>${TK.drs?`<tspan fill="#22c55e">■ DRS</tspan>`:""}</text>`);
+P=$("#P");PL=P.getTotalLength();let h="",cc=0,lp=null,cx=0,cy=0;const A=TK.pts,nA=A.length;A.forEach(p=>{cx+=p[0]/nA;cy+=p[1]/nA});
+(TK.lb?[]:A).forEach((p,i)=>{const u=A[(i+nA-1)%nA],w=A[(i+1)%nA];let da=Math.abs(Math.atan2(w[1]-p[1],w[0]-p[0])-Math.atan2(p[1]-u[1],p[0]-u[0]));da=Math.min(da,2*Math.PI-da)*57.3;
+if(da>28&&(!lp||Math.hypot(p[0]-lp[0],p[1]-lp[1])>26)){lp=p;const dx=p[0]-cx,dy=p[1]-cy,z=Math.hypot(dx,dy)||1;h+=`<text x="${p[0]+dx/z*11}" y="${p[1]+dy/z*11+2}" fill="#8a94a0" font-size="6.5" text-anchor="middle">${++cc}</text>`}});
+if(TK.lb)TK.lb.forEach(l=>{h+=`<text x="${l[0]}" y="${l[1]}" fill="#8a94a0" font-size="5.8" text-anchor="middle">${l[2]}</text>`});
+G.cars.filter(c=>!(c.i%2)).forEach(c=>{const q=P.getPointAtLength(c.pb*PL);h+=`<rect x="${q.x-3}" y="${q.y-3}" width="6" height="6" fill="${c.col}" opacity=".7"/>`});
+for(let k=0;k<G.cars.length;k++){const q=at(1+sd(k),(k%2?1:-1)*2.6);h+=`<rect x="-4" y="-1.5" width="8" height="3" fill="none" stroke="#6b7480" stroke-width=".6" transform="translate(${q.x} ${q.y}) rotate(${q.a})"/>`}
+const a=at(0,-9),b=at(0,9);h+=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#fff" stroke-width="2"/>`;
+h+=`<text x="${pp[0][0]-8}" y="${pp[0][1]+14}" fill="#9aa4b0" font-size="7">PIT ENTRY (L)</text><text x="${pp[N][0]+4}" y="${pp[N][1]+14}" fill="#9aa4b0" font-size="7">PIT EXIT (R)</text>`;
+G.cars.forEach(c=>h+=`<g id="c${c.i}"><circle r="4.2" fill="${c.col}" stroke="#000" stroke-width="1.4"/><text y="${c.i%2?11:-6.5}" text-anchor="middle" font-size="5.6" font-weight="800" fill="#fff" stroke="#000" stroke-width="1.3" paint-order="stroke" stroke-linejoin="round">${c.dc}</text><text y="1.9" text-anchor="middle" font-size="5.2" font-weight="700" fill="#000">${c.i+1}</text></g>`);
+h+='<g id="csc" style="display:none"><g id="csr"><rect x="-7.5" y="-3.4" width="15" height="6.8" rx="2.4" fill="#f97316" stroke="#000" stroke-width="1"/><rect x="-2" y="-2.3" width="4.6" height="4.6" rx="1" fill="#1e293b"/><rect x="-.8" y="-3" width="1.8" height="6" rx=".6" class="sl"/><rect x="4.6" y="-2.6" width="2" height="5.2" fill="#fde047"/></g><text y="-6.6" text-anchor="middle" font-size="5.8" font-weight="800" fill="#f97316" stroke="#000" stroke-width="1.3" paint-order="stroke" stroke-linejoin="round">SC</text></g>';
+sv.insertAdjacentHTML("beforeend",h);els=G.cars.map(c=>$("#c"+c.i))}
+const FI={fl:c=>'<svg viewBox="0 0 24 24"><path d="M5 2v20" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/><path d="M6 4h13l-3 4.5 3 4.5H6z" fill="'+c+'"/></svg>',
+sc:(c,t,z)=>'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="'+c+'" stroke-width="2.5"/><text x="12" y="'+(z?15:16)+'" text-anchor="middle" font-size="'+(z||9)+'" font-weight="800" fill="'+c+'">'+(t||"SC")+'</text></svg>',
+ch:c=>{let r="";for(let i=0;i<4;i++)for(let j=0;j<3;j++)r+='<rect x="'+(6+i*3.5)+'" y="'+(4+j*3.5)+'" width="3.5" height="3.5" fill="'+((i+j)%2?"#0b0d10":"#fff")+'"/>';return'<svg viewBox="0 0 24 24"><path d="M5 2v20" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>'+r+'</svg>'}};
+function toast(x,w){const c=$("#nt"),m={RC:["RACE CONTROL","#60a5fa"],ENG:["ENGINEER","#22c55e"],DRV:["PEMBALAP","#f59e0b"]}[w]||["INFO","#a78bfa"],e=document.createElement("div"),b=document.createElement("b"),p=document.createElement("span");
+e.className="nt";e.style.setProperty("--nc",m[1]);b.style.color=m[1];b.textContent=m[0];p.textContent=x;e.appendChild(b);e.appendChild(p);c.appendChild(e);
+while(c.children.length>3)c.removeChild(c.firstChild);setTimeout(()=>{e.style.transition="opacity .4s";e.style.opacity=0;setTimeout(()=>e.remove(),420)},7000)}
+$("#nt").onclick=()=>{try{tabs(2)}catch(e){}};
+/* ===== SUARA RADIO PEMBALAP =====
+   Memakai file suara kamu sendiri. File mp3 harus berada di folder yang SAMA dengan file HTML ini (nama harus persis sama).
+   open  = suara radio, diputar tiap ada pesan radio
+   voice = suara khusus per jenis pesan. Kalau jenis itu punya suara, HANYA suara itu yang diputar (suara "open" tidak ikut).
+   Jenis: box, tyre, engine, over, lose, flag, rain, copy, status
+   Tidak ada suara bawaan: kalau file tidak ketemu, radio diam. */
+const RSND={open:"f1-radio_QLwLncI.mp3",voice:{box:["formula-1-box-box.mp3"]}};
+let RV=1,RON=1;
+function clip(f){try{const a=new Audio(f);a.volume=RV;const p=a.play();if(p&&p.catch)p.catch(()=>{});return a}catch(e){return null}}
+function radSnd(k){if(!RON)return;const v=RSND.voice[k],f=v&&v.length?v[Math.floor(R()*v.length)]:RSND.open;if(f)clip(f)}
+function rsT(){RON=RON?0:1;const b=$("#rsb");if(b)b.textContent=RON?"🔊 SUARA: ON":"🔇 SUARA: OFF";if(RON)radSnd()}
+/* ===== PEMBALAP BICARA LEWAT RADIO ===== */
+const DV={tyre:["Ban mulai habis, grip-ku hilang. Kapan kita box?","Ban belakang sudah sliding, aku tidak bisa push lagi!"],engine:["Mesin mulai panas, aku perlu kurangi dorongan.","Suhu mesin tinggi, amankah kalau lanjut push?"],over:["Yes! Berhasil lewat!","Sikat! Aku naik posisi!"],lose:["Dia lewat, aku coba balas!","Aku kehilangan posisi, kasih ERS dong!"],rain:["Mulai hujan di tikungan! Aku butuh ban basah!","Trek mulai licin, hati-hati!"],flag:{Y:"Yellow flag, yellow flag! Aku angkat gas, dilarang overtake.",V:"VSC, VSC! Aku jaga delta, kurangi kecepatan.",S:"Safety car! Aku ikut di belakang SC.",R:"Red flag! Aku menuju pit lane."}};
+const CP={pace:{C:"Copy, aku hemat ban.",B:"Copy, tempo normal.",P:"Copy, PUSH! Aku kasih semuanya."},ers:{H:"Copy, harvest dulu, isi baterai.",B:"Copy, ERS balanced.",D:"Copy, deploy di lurusan.",O:"Copy, mode overtake, siap menyerang!"}};
+const pk=a=>a[Math.floor(R()*a.length)];
+const AMD=[{n:"Easy",p:-.045,e:2.2,w:.1,l:18,h:4,q:.022,d:"Bot lambat dan sering salah. Cocok untuk belajar dan menang."},{n:"Beginner",p:-.022,e:1.5,w:.2,l:9,h:2,q:.017,d:"Bot agak lambat dan kadang salah strategi. Cocok untuk pemula."},{n:"Pro",p:0,e:1,w:.35,l:0,h:0,q:.012,d:"Level normal, sama seperti versi sebelumnya."},{n:"Hard",p:.015,e:.5,w:.6,l:0,h:-2,q:.004,d:"Bot cepat, jarang salah, strategi pit tajam. Untuk yang sudah jago."}];
+const AM=()=>AMD[cfg.ai]||AMD[1];
+const TN={S:"SOFT",M:"MEDIUM",H:"HARD",I:"INTER",W:"WET"};
+function tyTxt(c,g,pre){$("#bth").textContent=pre?"BAN UNTUK START":"BAN UNTUK PIT STOP BERIKUTNYA";const w=c.wear|0,wxs=g.wx=="pour"?"WET":g.wx=="rain"?"INTER":"SOFT / MEDIUM / HARD";let t;
+if(pre)t="Ban terpasang: <b>"+(TN[c.tyre]||"-")+"</b><br>Cuaca sekarang cocok untuk: <b>"+wxs+"</b>";
+else t="Ban sekarang: <b>"+(TN[c.tyre]||"-")+"</b> (aus "+w+"%) → pit berikutnya: <b>"+(TN[c.next]||"-")+"</b><br>"+(c.box?"📥 Sudah dipanggil BOX, masuk pit di kesempatan pertama.":w>=75?"⚠ Ban hampir habis, sebaiknya tekan BOX BOX.":w>=50?"Ban mulai turun, rencanakan pit sebentar lagi.":"Ban masih bagus, belum perlu pit.")+"<br>Cuaca cocok untuk: <b>"+wxs+"</b>";
+$("#btx").innerHTML=t}
+function drvSay(m,y){const s={};G.cars.forEach(c=>{const t=c.i>>1;if(!s[t]&&!c.dnf&&isHum(c)){s[t]=1;rad(c.dc+": "+m,"DRV",c.i,y)}})}
+function drvCopy(c,a,v){if(G.phase=="RACE"&&G.flag!="R"&&c[a]!=v&&CP[a][v])rad(c.dc+": "+CP[a][v],"DRV",c.i,"copy")}
+function drvReport(c){const w=c.wear,e=c.eng,t=w<35?"ban masih bagus":w<65?"ban mulai turun gripnya":w<85?"ban sudah aus, mulai sliding":"ban habis, aku butuh pit sekarang",m=e>110?"mesin KRITIS panas":e>104?"mesin agak panas":"mesin aman";rad(c.dc+": "+t+", "+m+", baterai "+(c.bat|0)+"%.","DRV",c.i,"status")}
+function drvTalk(c,g,k){const T=g.t;if(c.duel)c.dtm=T;if(T<(c.tk||0)||T<25){c.lp=k;return}
+let m,y;
+if(c.wear>72&&!c.box&&!c.w7){c.w7=1;m=pk(DV.tyre);y="tyre"}else if(c.wear<20)c.w7=0;
+if(!m&&c.eng>109&&!c.e7){c.e7=1;m=pk(DV.engine);y="engine"}else if(c.eng<100)c.e7=0;
+if(!m&&c.lp!=null&&k!=c.lp&&g.flag=="G"&&T-(c.dtm||-99)<6){y=k<c.lp?"over":"lose";m=pk(DV[y])}
+c.lp=k;if(m){c.tk=T+18*Math.max(1,sim);rad(c.dc+": "+m,"DRV",c.i,y)}}
+/* ===== CAREER MODE ===== */
+const CAL=["Monza","Suzuka","Spa","Interlagos"],GPN={Monza:"Italian GP",Suzuka:"Japanese GP",Spa:"Belgian GP",Interlagos:"Brazilian GP"},
+UPG=[["pu","Power Unit","Tenaga mesin: lebih cepat di lurusan",.0012],["aero","Aerodinamika","Downforce & grip di tikungan",.001],["ch","Sasis","Keseimbangan mobil, waktu lap turun",.0008],["rel","Reliability","Mesin lebih dingin, risiko DNF turun",0],["pit","Pit Crew","Pit stop lebih cepat",0]],PTS=[25,18,15,12,10,8,6,4,2,1];
+function crLoad(){try{const j=localStorage.getItem("nrtCareer");return j?JSON.parse(j):null}catch(e){return null}}
+function crSave(){try{localStorage.setItem("nrtCareer",JSON.stringify(CR));return 1}catch(e){return 0}}
+function crMenu(){const sv=crLoad();return(sv?`<button class="on" style="width:100%;margin:6px 0" onclick="CR=crLoad();goLocal();hub()">▶ LANJUTKAN · ${TM[sv.team][4]} · Musim ${sv.season} · Round ${Math.min(sv.round+1,sv.rounds)}/${sv.rounds}</button>`:"")+`<div class="g" style="grid-template-columns:1fr 1fr 1fr"><button onclick="crNew(4)">🆕 Career<br>4 race</button><button onclick="crNew(8)">🆕 Career<br>8 race</button><button onclick="crNew(12)">🆕 Career<br>12 race</button></div><div class="m">Career baru memakai tim yang dipilih di atas${sv?" dan menimpa save lama":""}.</div>`}
+function crNew(n){CR={team:cfg.team,rounds:n,round:0,season:1,budget:12,up:{pu:0,aero:0,ch:0,rel:0,pit:0},dev:{},pts:{},tp:{},last:null,drv:[0,0],sp:null};crSave();goLocal();hub()}
+function crBuy(k){const u=UPG.find(x=>x[0]==k),L=CR.up[k],cost=4+3*L,tm=TM[CR.team][0];if(L>=5||CR.budget<cost)return;CR.budget-=cost;CR.up[k]++;if(u[3])CR.dev[tm]=(CR.dev[tm]||0)+u[3];crSave();hub()}
+const SPN=[["safe","Sponsor Aman","Kedua mobil finish",3,"+3"],["pts","Sponsor Poin","Salah satu mobil masuk 10 besar",6,"+6"],["pod","Sponsor Podium","Salah satu mobil naik podium",12,"+12"]];
+function crDrv(h){CR.drv=CR.drv||[0,0];const L=CR.drv[h],cost=5+4*L;if(L>=3||CR.budget<cost)return;CR.budget-=cost;CR.drv[h]++;crSave();hub()}
+function crSp(k){CR.sp=CR.sp==k?null:k;crSave();hub()}
+function crGo(){cfg.trk=CAL[CR.round%4];cfg.team=CR.team;cfg.cr=1;$("#cr").style.display="none";start();G.cr=1}
+function crNext(){CR.round=0;CR.season++;CR.pts={};CR.tp={};CR.budget+=8;CR.last=null;crSave();hub()}
+function crExp(){prompt("Salin kode save ini dan simpan di tempat aman:",btoa(JSON.stringify(CR)))}
+function crImp(){const c=prompt("Tempel kode save:");if(!c)return;try{CR=JSON.parse(atob(c.trim()));crSave();hub()}catch(e){alert("Kode save tidak valid.")}}
+function resNext(){if(G&&G.cr){crFinish();resHide=1;$("#res").style.display="none";hub()}else location.reload()}
+function crFinish(){const g=G;if(!CR||g.cdone)return;g.cdone=1;const od=[...g.cars].sort((a,b)=>(a.dnf-b.dnf)||eff(b)-eff(a)),fl=g.cars.filter(c=>c.bl&&!c.dnf).sort((a,b)=>a.bl-b.bl)[0];let earn=3;const lines=[];
+od.forEach((c,k)=>{const p=!c.dnf&&c.fin&&k<10?PTS[k]:0;CR.pts[c.dc]=(CR.pts[c.dc]||0)+p;CR.tp[c.t]=(CR.tp[c.t]||0)+p;if(c.i<2){earn+=p*.6+(c.fin&&!c.dnf?1:0);lines.push(c.nm+": "+(c.dnf?"DNF":"P"+(k+1))+(p?" (+"+p+" poin)":""))}});
+if(CR.sp){const mine=od.map((c,k)=>({c,k})).filter(x=>x.c.i<2),ok=CR.sp=="safe"?mine.every(x=>!x.c.dnf&&x.c.fin):CR.sp=="pts"?mine.some(x=>!x.c.dnf&&x.c.fin&&x.k<10):mine.some(x=>!x.c.dnf&&x.c.fin&&x.k<3),sp=SPN.find(x=>x[0]==CR.sp);if(ok){earn+=sp[3];lines.push("🤝 "+sp[1]+" tercapai ("+sp[4]+" budget)")}else lines.push("🤝 "+sp[1]+" gagal (target: "+sp[2].toLowerCase()+")");CR.sp=null}
+if(fl&&fl.i<2){earn+=1;lines.push("⏱ Fastest lap: "+fl.nm+" (+1 budget)")}
+const tm=TM[CR.team][0],rk=TM.map(t=>t[0]).sort((a,b)=>(CR.tp[b]||0)-(CR.tp[a]||0));
+TM.forEach(t=>{if(t[0]!=tm){const pos=rk.indexOf(t[0]);CR.dev[t[0]]=(CR.dev[t[0]]||0)+.0003+R()*.0004+pos*.00005}});
+CR.budget+=earn;CR.last={gp:GPN[g.trk]+" (Round "+(CR.round+1)+")",lines,earn};CR.round++;crSave()}
+function hub(){if(!CR)return;$("#menu").style.display="none";$("#race").style.display="none";
+const T=TM[CR.team],done=CR.round>=CR.rounds,on=(a,b)=>a==b?"on":"",trk=CAL[CR.round%4],
+tp=TM.map(t=>({t,p:CR.tp[t[0]]||0})).sort((a,b)=>b.p-a.p),
+dv=TM.flatMap(t=>t[3].map(d=>({c:d[0],n:d[2],t:t[0],col:t[1],p:CR.pts[d[0]]||0,me:t[0]==T[0]}))).sort((a,b)=>b.p-a.p),
+row=(k,col,a,b,me)=>'<div class="cs'+(me?" me":"")+'" style="border-color:'+col+'"><b>'+(k+1)+'</b><span>'+a+'</span><b style="text-align:right">'+b+'</b></div>';
+let h='<div class="ch"><h1>🏆 CAREER · '+T[4]+'</h1><span class="m">Musim '+CR.season+'</span></div><div class="m">'+(done?"Musim selesai":"Round "+(CR.round+1)+" / "+CR.rounds)+' · 💰 Budget R&D: <b style="color:#facc15">'+CR.budget.toFixed(1)+'</b></div>';
+if(CR.last)h+='<div class="cc"><b>Hasil terakhir · '+CR.last.gp+'</b><div class="m">'+CR.last.lines.join("<br>")+'<br>💰 +'+CR.last.earn.toFixed(1)+' budget</div></div>';
+if(done){const d1=dv[0],t1=tp[0];h+='<div class="cc"><b>🏁 MUSIM '+CR.season+' SELESAI</b><div style="margin:6px 0">Juara Dunia Pembalap: <b style="color:'+d1.col+'">'+d1.n+'</b> ('+d1.p+' poin)<br>Juara Konstruktor: <b style="color:'+t1.t[1]+'">'+t1.t[4]+'</b> ('+t1.p+' poin)</div>'+(t1.t[0]==T[0]?'<b style="color:#22c55e">🏆 Selamat! Timmu juara konstruktor!</b>':'<span class="m">Posisi timmu: P'+(tp.findIndex(x=>x.t[0]==T[0])+1)+' konstruktor.</span>')+'<button class="on" style="width:100%;margin-top:8px" onclick="crNext()">MUSIM BARU ▶ (+8 budget)</button></div>'}
+else h+='<div class="cc"><b>Berikutnya: '+GPN[trk]+'</b> · '+trk+'<h2 style="margin:8px 0 4px">LAP</h2><div class="g" style="grid-template-columns:repeat(4,1fr)">'+[5,8,10,15].map(l=>'<button class="'+on(l,cfg.laps)+'" onclick="cfg.laps='+l+';hub()">'+l+'</button>').join("")+'</div><h2 style="margin:8px 0 4px">QUALIFYING</h2><div class="g" style="grid-template-columns:repeat(3,1fr)">'+[5,8,12].map(m=>'<button class="'+on(m,cfg.qm)+'" onclick="cfg.qm='+m+';hub()">'+m+' mnt</button>').join("")+'</div><h2 style="margin:8px 0 4px">BOT: '+AMD[cfg.ai].n+'</h2><div class="g" style="grid-template-columns:repeat(4,1fr)">'+AMD.map((m,i)=>'<button class="'+on(i,cfg.ai)+'" onclick="cfg.ai='+i+';hub()">'+m.n+'</button>').join("")+'</div><button class="on" style="width:100%;margin-top:10px;min-height:44px;font-size:15px" onclick="crGo()">▶ MULAI RACE WEEKEND</button></div>';
+CR.drv=CR.drv||[0,0];
+if(!done)h+='<div class="cc"><b>🤝 SPONSOR RACE INI</b><div class="m" style="font-size:11px;margin:2px 0 6px">Pilih target, bonus budget cair jika tercapai.</div><div class="g" style="grid-template-columns:repeat(3,1fr)">'+SPN.map(x=>'<button class="'+on(x[0],CR.sp)+'" onclick="crSp(\''+x[0]+'\')" style="font-size:11px;padding:6px 3px">'+x[1].replace("Sponsor ","")+'<br><span style="color:#facc15">'+x[4]+'</span></button>').join("")+'</div><div class="m" style="font-size:11px;margin-top:5px">'+(CR.sp?SPN.find(x=>x[0]==CR.sp)[2]:"Belum dipilih (opsional)")+'</div></div>';
+h+='<div class="cc"><b>🧑‍✈️ KONTRAK & LATIHAN PEMBALAP</b>'+T[3].map((d,i)=>{const L=CR.drv[i],cost=5+4*L,ok=L<3&&CR.budget>=cost;return'<div class="ug"><div><b>'+d[2]+'</b><span class="lv">'+[0,1,2].map(j=>'<i class="'+(j<L?"f":"")+'"></i>').join("")+'</span><div class="m" style="font-size:11px">Level '+L+'/3 · makin tinggi, makin cepat</div></div><button '+(ok?"":"disabled")+' onclick="crDrv('+i+')">'+(L>=3?"MAX":"⬆ "+cost)+'</button></div>'}).join("")+'</div>';
+h+='<div class="cc"><b>🔧 UPGRADE MOBIL</b>'+UPG.map(u=>{const L=CR.up[u[0]],cost=4+3*L,ok=L<5&&CR.budget>=cost;return'<div class="ug"><div><b>'+u[1]+'</b><span class="lv">'+[0,1,2,3,4].map(i=>'<i class="'+(i<L?"f":"")+'"></i>').join("")+'</span><div class="m" style="font-size:11px">'+u[2]+'</div></div><button '+(ok?"":"disabled")+' onclick="crBuy(\''+u[0]+'\')">'+(L>=5?"MAX":"⬆ "+cost)+'</button></div>'}).join("")+'</div>';
+h+='<div class="cc"><b>Klasemen Konstruktor</b>'+tp.map((x,k)=>row(k,x.t[1],x.t[4],x.p,x.t[0]==T[0])).join("")+'</div><div class="cc"><b>Klasemen Pembalap</b>'+dv.slice(0,10).map((x,k)=>row(k,x.col,x.n+" <small class=\"m\">"+x.t+"</small>",x.p,x.me)).join("")+dv.slice(10).filter(x=>x.me).map(x=>row(dv.indexOf(x),x.col,x.n,x.p,1)).join("")+'</div>';
+h+='<div class="g" style="grid-template-columns:1fr 1fr 1fr;margin-top:6px"><button onclick="crExp()">📋 Kode save</button><button onclick="crImp()">📥 Muat kode</button><button onclick="$(\'#cr\').style.display=\'none\';menu();$(\'#menu\').style.display=\'\'">☰ Menu</button></div><div class="m" style="margin-top:6px">'+(crSave()?"💾 Tersimpan otomatis di browser ini.":"⚠ Browser ini tidak bisa menyimpan otomatis. Pakai tombol Kode save.")+'</div>';
+$("#cr").innerHTML=h;$("#cr").style.display="flex"}
+function camN(){cam={auto:"map",map:"grid",grid:"car",car:"auto"}[cam];$("#cm").textContent="📷 "+{auto:"AUTO",map:"PETA",grid:"GRID",car:"MOBIL"}[cam]}
+function camUpd(){if(!G||!M)return;const m=cam=="auto"?(G.phase=="GRID"||(G.phase=="RACE"&&G.t<10)?"grid":"map"):cam;let t={x:0,y:0,w:400,h:226};
+if(m=="grid"){const q=at(.955,0);t={w:150,h:84.75,x:q.x-75,y:q.y-42.4}}
+else if(m=="car"){const hc=net.slot>=0?G.cars[net.slot*2+sel]:null;if(hc&&hc.px!=null)t={w:140,h:79.1,x:hc.px-70,y:hc.py-39.5}}
+vb.x+=(t.x-vb.x)*.12;vb.y+=(t.y-vb.y)*.12;vb.w+=(t.w-vb.w)*.12;vb.h+=(t.h-vb.h)*.12;$("#svg").setAttribute("viewBox",vb.x.toFixed(1)+" "+vb.y.toFixed(1)+" "+vb.w.toFixed(1)+" "+vb.h.toFixed(1))}
+function draw(){camUpd();G.cars.forEach(c=>{const e=els[c.i];if(!e)return;let p;
+if(c.st[0]=="P")p=P.getPointAtLength(cl((c.d-c.dE)/PD,0,1)*PL);else p=at(((c.d%1)+1)%1,(c.i%2?1:-1)*2.6);
+c.px=p.x;c.py=p.y;e.setAttribute("transform",`translate(${p.x} ${p.y})`);e.setAttribute("opacity",G.phase=="QUALI"&&c.st=="PIT_BOX"?0:c.dnf?.25:1);e.lastChild.textContent=c.r+1;e.childNodes[1].setAttribute("fill",(c.i>>1)==net.slot?"#fde047":"#fff");e.childNodes[1].setAttribute("font-size",(5.6*(.4+.6*vb.w/400)).toFixed(2));e.firstChild.setAttribute("stroke",(c.i>>1)==net.slot?"#fff":"#000")});
+{const e=$("#csc"),s=G.sc;if(e&&P){let p=null,a=0;if(s){if(s.ph=="WAIT"){p=P.getPointAtLength(PL);const q=P.getPointAtLength(PL-1);a=Math.atan2(p.y-q.y,p.x-q.x)*57.3}else if(s.ph=="IN"||s.in){const L=cl(s.pe,0,1)*PL,q=P.getPointAtLength(L),q2=P.getPointAtLength(Math.min(PL,L+1));p=q;a=Math.atan2(q2.y-q.y,q2.x-q.x)*57.3}else{const o=at(((s.d%1)+1)%1,0);p=o;a=o.a}}
+if(p){e.setAttribute("transform","translate("+p.x+" "+p.y+")");$("#csr").setAttribute("transform","rotate("+a+")");e.style.display=""}else e.style.display="none"}}}
+
+/* ===== UI ===== */
+function tabs(n){tab=n;document.querySelectorAll(".p").forEach((e,i)=>e.classList.toggle("s",i==n));document.querySelectorAll("#tb button").forEach((b,i)=>b.classList.toggle("on",i==n));ui=0}
+function sw(){if(net.host&&net.mode=="local"||net.host&&net.mode=="room"){role=role=="RC"?"TP":"RC";ui=0}}
+function tim(){const g=G,r=g.phase=="RACE"||g.phase=="FINISH";
+const o=[...g.cars].sort((a,b)=>(a.dnf-b.dnf)||(g.flag=="R"&&g.ro?g.ro.indexOf(a.i)-g.ro.indexOf(b.i):r?eff(b)-eff(a):a.gp-b.gp));o.forEach((c,k)=>c.r=k);
+const ld=o[0],f=FL[g.flag],tf=$("#tf");tf.textContent=f[0];tf.style.background=f[1];
+$("#tl").textContent=g.phase=="QUALI"?"⏱ "+ck(g.qdone?0:g.ql-g.qa)+(g.qa>=g.ql&&!g.qdone?" 🏁":"")+"  ·  SELESAI "+g.cars.filter(c=>c.qx>5).length+"/"+g.cars.length:g.phase=="FORM"?"🚓 Formation lap dipandu SC 120 km/jam · "+((g.fp||0)*100|0)+"%":g.phase=="FINISH"?"🏁 RACE SELESAI":g.chk?"🏁 FINISH "+g.cars.filter(c=>c.fin).length+"/"+g.cars.filter(c=>!c.dnf).length:"LAP "+cl(Math.floor(ld.d)+1,1,g.laps)+"/"+g.laps;$("#tp").textContent=PH[g.phase]+(g.cars.some(c=>c.blue)?" 🔵BLUE":"");if(g.sc&&g.flag=="S"&&g.phase=="RACE"){const q=g.sc;$("#tl").textContent+=" · 🚓 SC "+(q.ph=="RUN"?Math.min(2,Math.floor(q.run)+1)+"/2 · 120 km/jam":q.ph=="WAIT"?"keluar pit…":"masuk pit")}
+$("#tw").textContent=WX[g.wx][1]+" "+WX[g.wx][0];$("#tr").textContent=net.host?(role=="RC"?"RC → TP":"TP → RC"):"TP";
+$("#li").style.display=g.phase=="GRID"?"flex":"none";document.querySelectorAll("#li i").forEach((e,i)=>e.classList.toggle("o",i<g.lights));
+const vr=g.rad.filter(m=>m.c==null||(m.c>>1)==net.slot||canRC()).slice(-30);const lm=vr[vr.length-1];$("#rb").textContent=lm?"📻 ["+lm.w+"] "+lm.x:"";
+if(tab==0)$("#p0").innerHTML=o.map((c,k)=>{const me=(c.i>>1)==net.slot,gd=r&&c.gs?c.gs-(k+1):0;
+let ch="",cc="";if(c.dnf){ch="DNF";cc=" rd"}else if(c.fin){ch="FIN"}else if(g.phase=="QUALI")ch=c.qm;else if(c.st[0]=="P"){ch="PIT";cc=" am"}else if(c.spin>0){ch="SPIN";cc=" rd"}else if(c.drs){ch="DRS";cc=" gr"}
+const gp=!r?(c.q?(k&&o[0].q?"+"+(c.q-o[0].q).toFixed(3):lt(c.q)):"--"):c.dnf?"DNF":k==0?(c.fin?"WINNER":"LEADER"):c.fin&&ld.fin?(ld.fl>c.fl?"+"+(ld.fl-c.fl)+"L":"+"+(c.ft-ld.ft).toFixed(3)):eff(ld)-eff(c)>=1?"+"+Math.floor(eff(ld)-eff(c))+"L":"+"+((eff(ld)-eff(c))*TK.T).toFixed(1);
+return `<div class="r${me?" me":""}" style="border-color:${c.col}"><b>${k+1}</b><span class="dc">${c.dc}${me?" ★":""}</span><span class="ar${gd>0?" up":gd<0?" dn":""}">${gd>0?"▲"+gd:gd<0?"▼"+(-gd):""}</span><span class="gp">${gp}</span><em class="ty" style="--tc:${TY[c.tyre].c}">${c.tyre}</em><i class="cp${cc}">${ch}</i></div>`}).join("");
+{if((g.rid||0)<lastRid)lastRid=0;const nw=g.rad.filter(m=>m.id>lastRid);if(nw.length){lastRid=Math.max(lastRid,...nw.map(m=>m.id));const sh=nw.filter(m=>(m.c==null||(m.c>>1)==net.slot||canRC())&&!/^(YELLOW FLAG|SAFETY CAR|VIRTUAL SAFETY|RED FLAG)/.test(m.x)).slice(-3);sh.forEach(m=>toast(m.x,m.w));const hq=sh.filter(m=>m.w=="DRV"||m.w=="ENG"),lm=hq.find(m=>m.k=="box")||hq.pop();if(lm)radSnd(lm.k)}}
+{const fk=g.phase=="RACE"?g.flag+(g.sc&&g.sc.end&&g.flag=="S"?"e":""):"G";if(fk!=tim.lf){const old=tim.lf||"G";tim.lf=fk;const B={Y:["#facc15",FI.fl("#facc15"),"YELLOW FLAG",g.fw||"Bahaya di lintasan — dilarang overtake"],V:["#fb923c",FI.sc("#fb923c","VSC",7),"VIRTUAL SAFETY CAR",(g.fw?g.fw+" · ":"")+"Kurangi kecepatan, jaga delta"],S:["#fb923c",FI.sc("#fb923c"),"SAFETY CAR",(g.fw?g.fw+" · ":"")+"SC keluar pit, 120 km/jam. Menyusul leader, tetap di belakang SC"],Se:["#fb923c",FI.sc("#fb923c"),"SAFETY CAR MASUK PIT","Akhir lap ini restart — rapat di belakang SC"],G:["#22c55e",FI.fl("#22c55e"),"GREEN FLAG","Balapan dilanjutkan"],R:["#ef4444",FI.fl("#ef4444"),"RED FLAG",(g.fw?g.fw+" · ":"")+"Balapan dihentikan — semua mobil masuk pit lane"]}[fk];
+if(B&&g.phase=="RACE"&&(fk!="G"||old!="G")){const bn=$("#bn");bn.style.setProperty("--fc",B[0]);bn.innerHTML=B[1]+"<div><b style=\"color:"+B[0]+"\">"+B[2]+"</b><small>"+B[3]+"</small></div>";bn.classList.add("on");clearTimeout(tim.bt);tim.bt=setTimeout(()=>bn.classList.remove("on"),fk=="G"?3200:6500)}}}
+{const fb=$("#fb"),f2=g.flag,fc={Y:["#facc15","YELLOW FLAG"],V:["#fb923c","VIRTUAL SAFETY CAR"],S:["#fb923c","SAFETY CAR"],R:["#ef4444","RED FLAG"]}[f2];let col,tt,sb,ic;
+if(g.phase=="RACE"&&fc){col=fc[0];tt=fc[1];sb=g.fw||"";ic=f2=="S"?FI.sc(col):f2=="V"?FI.sc(col,"VSC",7):FI.fl(col)}
+else if(g.phase=="RACE"&&g.chk){col="#e2e8f0";tt="CHEQUERED FLAG";sb=g.cars.filter(c=>c.fin).length+"/"+g.cars.filter(c=>!c.dnf).length+" pembalap sudah finish";ic=FI.ch(col)}
+if(col){const key=tt+"|"+sb;if(fb.dataset.k!=key){fb.dataset.k=key;fb.style.setProperty("--fc",col);fb.innerHTML=ic+'<div><b style="color:'+col+'">'+tt+'</b>'+(sb?'<small>'+sb+'</small>':'')+'</div>'}fb.style.display="flex"}else{fb.style.display="none";fb.dataset.k=""}}
+{$("#ev").innerHTML=g.phase=="RACE"?(g.ev||[]).filter(e=>g.t-e.t<7&&g.t>=e.t).slice(-3).map(e=>'<div style="border-color:'+e.c+'">'+e.x+'</div>').join(""):""}
+{const rs=$("#res");if(g.phase=="FINISH"&&!resHide){rs.style.display="flex";$("#rn").textContent=g.cr?"LANJUT CAREER ▶":"MENU UTAMA";const od=[...g.cars].sort((a,b)=>(a.dnf-b.dnf)||eff(b)-eff(a)),w=od[0],pts=[25,18,15,12,10,8,6,4,2,1],fl=g.cars.filter(c=>c.bl&&!c.dnf).sort((a,b)=>a.bl-b.bl)[0];
+$("#rt").innerHTML='<h1>🏁 RACE RESULT</h1><div class="m" style="margin-bottom:8px">'+g.trk+' · '+g.laps+' lap'+(fl?' · Fastest lap: <b style="color:#c084fc">'+fl.nm+' '+lt(fl.bl)+'</b>':'')+'</div>'+od.map((c,k)=>{const tm=c.dnf?"DNF":!c.fin?"—":k==0?lt(c.ft):w.fl>c.fl?"+"+(w.fl-c.fl)+" LAP":"+"+(c.ft-w.ft).toFixed(3),pt=!c.dnf&&c.fin&&k<10?pts[k]:"",me=(c.i>>1)==net.slot;
+return '<div class="rr" style="border-color:'+c.col+(me?';background:rgba(225,6,0,.16)':'')+'"><b style="color:'+(k==0?"#facc15":k==1?"#cbd5e1":k==2?"#d97706":"#fff")+'">'+(c.dnf?"–":k+1)+'</b><span>'+c.nm+(fl==c?' <span style="color:#c084fc">⏱</span>':'')+'<small>'+c.t+' · start P'+(c.gs||"-")+' · pit '+(c.pits||0)+'</small></span><span class="t">'+tm+'</span><span class="pt">'+(pt?pt+"<small>pts</small>":"")+'</span></div>'}).join("")}else rs.style.display="none"}
+{const hc=net.slot>=0?g.cars[net.slot*2+sel]:null,sk=$("#sk");$("#hud").style.display=hc?"flex":"none";
+if(hc){const dr=hc.dr|0,bv=cl(hc.bat,0,100),hb=$("#hb");$("#hn").textContent=hc.dc;$("#hn").style.color=hc.col;$("#hs").innerHTML=kmh(hc)+"<small> km/h</small>";
+$("#hd").className="chip"+(dr==2?" go":dr==1?" rd":"");$("#hd").textContent=dr==2?"DRS OPEN":dr==1?"DRS READY":"DRS";
+{const tt=hc.tt||70,tcl=tt<70?"cd":tt<=104?"go":tt<=112?"rd":"hot",ecl=hc.eng<92?"cd":hc.eng<=104?"go":hc.eng<=110?"rd":"hot";$("#ht").className="chip "+tcl;$("#ht").textContent="🛞"+Math.round(tt)+"°";$("#hm").className="chip "+ecl;$("#hm").textContent="🔧"+Math.round(hc.eng)+"°"}
+$("#he").className="chip"+(hc.bd>.1?" go":hc.bd<-.1?" rd":"");$("#he").textContent="ERS "+{H:"HARVEST",B:"BAL",D:"DEPLOY",O:"OVERTAKE"}[hc.ers]+" "+(bv|0)+"%";
+hb.style.setProperty("--bc",bv>50?"#22c55e":bv>20?"#facc15":"#ef4444");hb.querySelectorAll("i").forEach((e,i)=>e.classList.toggle("f",i<Math.ceil(bv/20)))}
+sk.style.display=(net.host&&((g.phase=="QUALI"&&!g.qdone)||g.phase=="FORM"))||(g.phase=="FINISH"&&resHide)?"block":"none";sk.textContent=g.phase=="QUALI"?"⏭ LEWATI QUALIFYING (grid otomatis)":g.phase=="FINISH"?"📋 LIHAT HASIL BALAPAN":"⏭ LEWATI FORMATION LAP"}
+if(tab==2)$("#rl").innerHTML=vr.slice().reverse().map(m=>`<div style="padding:3px 0;border-bottom:1px solid var(--ln)"><span class="m">${m.t}s [${m.w}]</span> ${m.x}</div>`).join("");
+const c=g.cars[net.slot*2+sel];
+if(c&&tab==1){document.querySelectorAll("[data-d]").forEach(b=>{const d=g.cars[net.slot*2+ +b.dataset.d];b.textContent=d.dc+" · P"+(d.r+1);b.classList.toggle("on",+b.dataset.d==sel)});$("#sh").innerHTML=`<b style="color:${c.col}">${c.dc} · ${c.t} #${c.n}</b> P${c.r+1} · ban ${TN[c.tyre]} ${c.wear|0}% aus · ${g.phase=="QUALI"?c.qm+(c.qx>1&&c.qx<5?" · "+lt(g.qa-c.ls):"")+(c.q?" · best "+lt(c.q):""):c.st.replace("_"," ")}${c.box?" · 📥 BOX → "+(TN[c.next]||"-"):""}`;
+{const tt=c.tt||70,tc=v=>v<70?"#3b82f6":v<82?"#22d3ee":v<=104?"#22c55e":v<=112?"#f59e0b":"#ef4444",ec=v=>v<92?"#22d3ee":v<=104?"#22c55e":v<=110?"#f59e0b":"#ef4444",o=[-3,-1,4,6];
+o.forEach((d,j)=>{const v=tt+d+((c.i+j)%3)*.6;$("#t"+j).setAttribute("fill",tc(v));$("#x"+j).textContent=Math.round(v)});
+$("#te").setAttribute("fill",ec(c.eng));$("#tex").textContent=Math.round(c.eng)+"°";
+const ts=tt<70?"DINGIN — grip rendah":tt<82?"Mulai panas":tt<=104?"IDEAL":tt<=112?"PANAS — ban cepat aus":"OVERHEAT!",es=c.eng<92?"Dingin":c.eng<=104?"Normal":c.eng<=110?"Panas — kurangi PUSH/ERS":"KRITIS — risiko mesin mati";
+$("#thi").innerHTML='<b style="color:'+tc(tt)+'">BAN '+Math.round(tt)+'°C</b><br>'+ts+'<br><b style="color:'+ec(c.eng)+'">MESIN '+Math.round(c.eng)+'°C</b><br>'+es+'<br><span class="m">Ban '+c.tyre+' · aus '+(c.wear|0)+'% · depan kiri/kanan, belakang kiri/kanan</span>'}
+$("#b1").style.width=c.wear+"%";$("#b2").style.width=cl((c.eng-70)*2.5,0,100)+"%";const bv=cl(c.bat,0,100),bd=$("#bd");bd.style.setProperty("--bc",bv>50?"#22c55e":bv>20?"#facc15":"#ef4444");bd.querySelectorAll("i").forEach((e,i)=>e.classList.toggle("f",i<Math.ceil(bv/10)));$("#bp").textContent=(bv|0)+"%";
+$("#bl").textContent=(c.bd>.15?"▲ MENGISI (pengereman/harvest)":c.bd<-.15?"▼ TERPAKAI (deploy di lurusan)":"● STABIL")+" · "+((c.bd||0)>=0?"+":"")+(c.bd||0).toFixed(1)+"%/dtk";
+document.querySelectorAll("[data-p]").forEach(b=>b.classList.toggle("on",b.dataset.p==c.pace));
+document.querySelectorAll("[data-e]").forEach(b=>b.classList.toggle("on",b.dataset.e==c.ers));document.querySelectorAll("[data-ds]").forEach(b=>b.classList.toggle("on",+b.dataset.ds==(c.drsOff?0:1)));$("#dl").textContent=c.drsOff?"DRS dimatikan.":g.phase=="QUALI"?"Qualifying: DRS terbuka otomatis di zona hijau saat lap terbang.":({2:"DRS TERBUKA di zona hijau.",1:"DRS SIAP: gap < 1 detik, terbuka di zona hijau."}[c.dr|0]||"DRS tertutup. Syarat: lap 3+, lintasan kering, bendera hijau, gap < 1 detik ke mobil depan.");
+const pre=g.phase!="RACE"||g.flag=="R";document.querySelectorAll("[data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t==(pre?c.tyre:c.next)));tyTxt(c,g,pre)}
+if(tab==3){document.querySelectorAll("[data-rc]").forEach(b=>b.disabled=!canRC());
+$("#rm").textContent=canRC()?"Anda Race Control: kontrol bendera aktif.":"🔒 Peran Team Principal: bendera hanya dari Race Control atau insiden lintasan.";
+$("#nx").disabled=!canRC()||g.phase!="QUALI"||!g.qdone}}
+function loop(t){const dt=Math.min(.1,(t-last)/1000||0);last=t;
+if(G){if(net.host)step(dt*(G.phase=="QUALI"||G.phase=="FORM"?1:sim));else if(G.phase=="RACE"&&G.flag!="R"||G.phase=="QUALI")G.cars.forEach(c=>{if(!c.dnf&&c.st!="PIT_BOX"&&c.st!="GRID")c.d+=c.v*dt});
+if(t-ui>200){ui=t;tim()}draw();
+if(net.mode=="room"&&net.host&&t-sn>250){sn=t;tx({t:"snap",g:{...G,rad:G.rad.slice(-15)}})}}
+requestAnimationFrame(loop)}
+menu();tabs(0);requestAnimationFrame(loop);
+</script></body></html>
